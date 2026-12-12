@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chat API · Context Window Visualizer</title>
+<link rel="icon" href="data:,">
+<script>
+try {
+  if (window.self !== window.top) document.documentElement.classList.add('is-embedded');
+} catch (e) {
+  document.documentElement.classList.add('is-embedded');
+}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-zone="smart">
+<div class="app" id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <a class="back-link" href="../deck/" aria-label="Back to slides">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        <span>Slides</span>
+      </a>
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg>
+      </div>
+      <div class="title-block">
+        <h1>Chat API <span class="sep">/</span> Context Window</h1>
+        <p class="subtitle">Stateless requests — every turn resends the entire conversation</p>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <div class="control-group stepper" role="group" aria-label="Demo step controls">
+        <button type="button" class="icon-btn" id="btnPrev" aria-label="Previous step" title="Step back (←)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <output id="stepReadout" aria-live="polite"><b>Step 0</b><span> / 6</span></output>
+        <button type="button" class="icon-btn" id="btnNext" aria-label="Next step" title="Next demo turn (→ or Space)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="control-group actions" role="group" aria-label="Context actions">
+        <button type="button" id="btnCompact" title="Collapse history into a short summary (C)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>
+          <span>Compact</span>
+          <kbd>C</kbd>
+        </button>
+        <button type="button" id="btnFresh" title="Start a fresh chat (R)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Fresh chat</span>
+          <kbd>R</kbd>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <section class="panel chat-panel" aria-label="Interactive chat window">
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2>Chat</h2>
+          <span class="meta-pill" id="chatStatus">Turn 0 · Ready</span>
+        </div>
+        <button type="button" class="mobile-jump-btn" id="btnJumpApi">
+          <span id="mobileJumpLabel">API · Req #0</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+        </button>
+      </div>
+
+      <div class="chat-thread" id="chatThread" role="log" aria-live="polite" aria-label="Conversation messages"></div>
+
+      <div class="preset-section" aria-label="Quick demo prompts">
+        <div class="preset-label-row">
+          <span class="preset-heading">Scripted turns <span class="kb-hint">· press <kbd>→</kbd> or <kbd>Space</kbd></span></span>
+          <button type="button" class="dump-chip" id="btnDump" title="Inject a 28K codebase + log dump (great for 128K / 200K windows)">
+            + 28K repo dump
+          </button>
+        </div>
+        <div class="preset-chips" id="presetChips"></div>
+      </div>
+
+      <form class="composer" id="composerForm" autocomplete="off">
+        <label class="sr-only" for="chatInput">Type a message to send</label>
+        <input
+          id="chatInput"
+          type="text"
+          placeholder='Send a message (e.g. "hi", "add caching")…'
+          maxlength="2000"
+        >
+        <button type="submit" class="send-btn" id="btnSend">
+          <span>Send</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <section class="panel api-panel" id="apiPanel" aria-label="Live Chat API and Context Window">
+
+      <!-- Context Window Meter (sticky at top on mobile) -->
+      <div class="meter-card" id="meterCard">
+        <div class="meter-head">
+          <div class="meter-title-wrap">
+            <h2>Context Window</h2>
+            <span class="meter-sub" id="meterSub">loaded before you type "hi"</span>
+          </div>
+          <div class="window-toggle" id="windowToggle" role="group" aria-label="Context window size"></div>
+        </div>
+
+        <div class="meter-numbers">
+          <div class="tok-figure">
+            <b id="usedTokens">1,240</b>
+            <span class="tok-of" id="ofWindow">/ 8K tokens</span>
+          </div>
+          <div class="zone-figure">
+            <span class="zone-pill" id="zonePill"><i></i><span id="zoneLabel">Smart zone</span></span>
+            <b class="pct-num" id="usedPct">15%</b>
+          </div>
+        </div>
+
+        <div class="bar-wrap">
+          <div class="bar" id="contextBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="15" aria-label="Context window usage"></div>
+          <div class="ticks" aria-hidden="true">
+            <i class="tick tick-40" style="left:40%"><span>40%</span></i>
+            <i class="tick tick-60" style="left:60%"><span>60%</span></i>
+          </div>
+          <span class="over-badge" id="overBadge" hidden>OVER LIMIT</span>
+        </div>
+
+        <div class="zone-ruler" aria-hidden="true">
+          <span class="zr-smart">0–40% Smart</span>
+          <span class="zr-dumb">40–60% Dumb</span>
+          <span class="zr-red">60%+ Red zone</span>
+        </div>
+
+        <ul class="seg-legend" id="segLegend"></ul>
+
+        <div class="callout-strip" id="calloutStrip" role="status" aria-live="polite">
+          Before you even say <b>"hi"</b>, system instructions &amp; tool schemas already occupy the context.
+        </div>
+      </div>
+
+      <!-- Live POST /v1/chat/completions + Token Pills Inspector -->
+      <div class="payload-card" id="payloadCard">
+        <div class="payload-head">
+          <div class="endpoint-wrap">
+            <span class="http-method">POST</span>
+            <code class="endpoint-path">/v1/chat/completions</code>
+            <span class="req-badge" id="reqBadge">Idle · 0 calls</span>
+          </div>
+          <div class="view-toggle" role="group" aria-label="Payload view mode">
+            <button type="button" id="tabMessages" aria-pressed="true">Messages + Tokens</button>
+            <button type="button" id="tabJson" aria-pressed="false">Raw JSON</button>
+          </div>
+        </div>
+
+        <div class="stateless-banner" id="statelessBanner">
+          Ready — send <b>"hi"</b> to inspect the full <code>messages[]</code> payload.
+        </div>
+
+        <div class="payload-body" id="payloadBody">
+          <div class="messages-list" id="messagesList"></div>
+          <pre class="raw-json" id="rawJson" hidden></pre>
+        </div>
+
+        <footer class="payload-foot">
+          <span>Illustrative toy BPE token IDs &amp; approximate counts · 100% local, zero network calls</span>
+          <span class="cumulative-stat" id="cumulativeStat">Cumulative sent: <b>0</b> tok</span>
+        </footer>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

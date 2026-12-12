@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gemma Scope 2 Lens — Interactive Residual Stream &amp; SAE Explorer</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2309090b'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%2334d399'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script>
+    (function () {
+      try {
+        if (window.self !== window.top) {
+          document.documentElement.classList.add("is-embedded");
+        }
+      } catch (e) {
+        document.documentElement.classList.add("is-embedded");
+      }
+    })();
+  </script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <a id="back-link" class="back-link" href="../deck/" title="Back to slides">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Back to Slides</span>
+        </a>
+        <div class="brand-title-wrap">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1 class="brand-title">Gemma Scope 2 Lens</h1>
+          <span class="model-pill" id="model-pill">Gemma 3 270M · 16k JumpReLU SAE</span>
+        </div>
+      </div>
+
+      <nav class="preset-bar" id="preset-bar" aria-label="Measured scenarios"></nav>
+
+      <div class="view-controls">
+        <div class="segmented" role="tablist" aria-label="Visualization view">
+          <button class="seg-btn active" data-view="terrain" role="tab" aria-selected="true" title="3D Activation Terrain (Shortcut: T or Shift+3)">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5L14 5v6l-6 3.5L2 11V5l6-3.5z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 5l6 3.5L14 5M8 8.5v6" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span>3D Terrain</span><kbd>T</kbd>
+          </button>
+          <button class="seg-btn" data-view="heatmap" role="tab" aria-selected="false" title="2D Layer × Token Heatmap (Shortcut: H or Shift+2)">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.4"/></svg>
+            <span>2D Map</span><kbd>H</kbd>
+          </button>
+          <button class="seg-btn" data-view="circuit" role="tab" aria-selected="false" title="Causal Attribution Circuit (Shortcut: C)">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="4" cy="4" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="4" r="2" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="12" r="2" stroke="currentColor" stroke-width="1.4"/><path d="M5.4 5.5L7.1 10.2M10.6 5.5L8.9 10.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span>Circuit</span><kbd>C</kbd>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: Token Strip + Visual Stage -->
+      <section class="stage-column" aria-label="Activation visualization">
+        <div class="token-strip-panel">
+          <div class="strip-meta">
+            <span class="scenario-tag" id="scenario-tag">Enterprise Guardrail</span>
+            <p class="scenario-desc" id="scenario-desc"></p>
+          </div>
+          <div class="token-ribbon" id="token-ribbon" aria-label="Prompt and generated tokens"></div>
+        </div>
+
+        <div class="stage-card" id="stage-card">
+          <!-- 3D Terrain View -->
+          <div class="stage-view active" id="view-terrain">
+            <div class="stage-hud-top">
+              <div class="hud-pill" id="terrain-axis-pill">
+                <span class="hud-dot"></span>
+                <span id="terrain-axis-text">X: Tokens · Z: Layers L6→L17 · Y: JumpReLU Act</span>
+              </div>
+              <div class="camera-bar" role="group" aria-label="Camera angle">
+                <button class="cam-btn active" data-cam="iso">Isometric</button>
+                <button class="cam-btn" data-cam="top">Top</button>
+                <button class="cam-btn" data-cam="side">Side</button>
+              </div>
+            </div>
+            <div class="canvas-wrap" id="terrain-wrap">
+              <canvas id="terrain-canvas"></canvas>
+              <div class="hover-card hidden" id="terrain-hover"></div>
+            </div>
+            <div class="stage-hud-bottom">
+              <span class="hint-text">Drag to orbit · Scroll to zoom · Click peak to inspect</span>
+              <span class="legend-scale">
+                <span>Low</span>
+                <span class="legend-bar"></span>
+                <span>Peak Act</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- 2D Heatmap View -->
+          <div class="stage-view" id="view-heatmap">
+            <div class="stage-hud-top static-hud">
+              <div class="hud-pill">
+                <span class="hud-dot"></span>
+                <span>2D Residual SAE Matrix (L17 → L6 × Tokens) · Click any cell</span>
+              </div>
+              <div class="hud-pill muted-pill" id="heatmap-target-pill">Mode: Baseline</div>
+            </div>
+            <div class="heatmap-scroll" id="heatmap-scroll">
+              <div id="heatmap-grid" class="heatmap-grid"></div>
+            </div>
+          </div>
+
+          <!-- Causal Circuit View -->
+          <div class="stage-view" id="view-circuit">
+            <div class="stage-hud-top static-hud">
+              <div class="hud-pill" id="circuit-meta-pill">
+                <span class="hud-dot"></span>
+                <span id="circuit-meta-text">Virtual Attribution Circuit</span>
+              </div>
+              <div class="circuit-legend">
+                <span class="leg-pos">━ Excitatory (+)</span>
+                <span class="leg-neg">━ Inhibitory (−)</span>
+              </div>
+            </div>
+            <div class="circuit-scroll" id="circuit-scroll">
+              <svg id="circuit-svg" class="circuit-svg" aria-label="Cross-layer causal attribution circuit"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Live Intervention Panel + Feature Inspector -->
+      <aside class="side-column">
+        <!-- Live Intervention Panel -->
+        <section class="panel intervention-panel" aria-label="Live causal intervention">
+          <div class="panel-head">
+            <div class="panel-title-row">
+              <h2>Residual Stream Intervention</h2>
+              <span class="real-badge" title="Measured offline from real google/gemma-3-270m-it forward-hook passes">REAL MEASURED</span>
+            </div>
+            <div class="mode-bar" role="tablist" aria-label="Intervention mode">
+              <button class="mode-btn active" data-mode="baseline" role="tab" aria-selected="true">
+                <span>Baseline</span><kbd>0</kbd>
+              </button>
+              <button class="mode-btn mode-steer" data-mode="steer" role="tab" aria-selected="false">
+                <span>Steer</span><kbd>S</kbd>
+              </button>
+              <button class="mode-btn mode-ablate" data-mode="ablate" role="tab" aria-selected="false">
+                <span>Ablate</span><kbd>A</kbd>
+              </button>
+              <button class="mode-btn mode-swap" data-mode="swap" role="tab" aria-selected="false">
+                <span>Swap</span><kbd>W</kbd>
+              </button>
+            </div>
+          </div>
+
+          <div class="swap-alt-bar hidden" id="swap-alt-bar" aria-label="Swap target variants"></div>
+
+          <div class="hook-banner" id="hook-banner"></div>
+
+          <div class="compare-grid" id="compare-grid">
+            <div class="output-card baseline-card">
+              <div class="output-label">
+                <span>BASELINE OUTPUT</span>
+                <span class="sub-tag">unmodified</span>
+              </div>
+              <div class="output-text" id="baseline-output"></div>
+            </div>
+            <div class="output-card intervened-card" id="intervened-card">
+              <div class="output-label">
+                <span id="intervened-label">INTERVENED OUTPUT</span>
+                <span class="sub-tag" id="intervened-hook-tag">no hook</span>
+              </div>
+              <div class="output-text" id="intervened-output"></div>
+            </div>
+          </div>
+
+          <p class="intervention-note" id="intervention-note"></p>
+        </section>
+
+        <!-- Feature Inspector -->
+        <section class="panel inspector-panel" aria-label="Feature inspector">
+          <div class="panel-head inspector-head">
+            <div class="panel-title-row">
+              <h2>Feature Inspector</h2>
+              <span class="inspector-loc" id="inspector-loc">L12 · #2361</span>
+            </div>
+            <div class="inspector-metrics" id="inspector-metrics"></div>
+          </div>
+
+          <div class="inspector-body" id="inspector-body">
+            <div class="inspector-block">
+              <div class="block-label">TOP ACTIVE JUMPRELU LATENTS AT THIS CELL</div>
+              <div class="latent-list" id="latent-list"></div>
+            </div>
+
+            <div class="inspector-split">
+              <div class="inspector-block">
+                <div class="block-label">DIRECT LOGIT LENS (NEXT TOKEN)</div>
+                <div class="logit-pills" id="logit-pills"></div>
+              </div>
+              <div class="inspector-block">
+                <div class="block-label">CAUSAL CIRCUIT EDGES</div>
+                <div class="edge-list" id="edge-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <div class="status-left" id="status-left">
+        Measured on google/gemma-3-270m-it + google/gemma-scope-2-270m-it (resid_post 16k)
+      </div>
+      <div class="status-shortcuts">
+        <span><kbd>1</kbd>–<kbd>5</kbd> Preset</span>
+        <span><kbd>0</kbd>/<kbd>S</kbd>/<kbd>A</kbd>/<kbd>W</kbd> Intervention</span>
+        <span><kbd>T</kbd>/<kbd>H</kbd>/<kbd>C</kbd> View</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

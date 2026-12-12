@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI is like GF: Guide to neural weights editing.</title>
+<link rel="stylesheet" href="vendor/reveal/reset.css">
+<link rel="stylesheet" href="vendor/reveal/reveal.css">
+<link rel="stylesheet" href="vendor/reveal/theme/black.css">
+<link rel="stylesheet" href="assets/caveat.css">
+<style>
+:root {
+  --r-background-color: #0a0a0a;
+  --r-main-font: "Caveat", cursive;
+  --r-main-color: #f3efe7;
+  --r-main-font-size: 56px;
+  --r-heading-font: "Caveat", cursive;
+  --r-heading-color: #f3efe7;
+  --r-heading-text-transform: none;
+  --r-heading-font-weight: 700;
+  --r-heading-line-height: 1.02;
+  --r-link-color: #f3efe7;
+  --r-link-color-hover: #ffffff;
+}
+.reveal .slides section { text-align: left; padding: 0 170px; box-sizing: border-box; }
+.reveal h1 { font-size: 158px; line-height: 1.02; }
+.reveal .byline { margin-top: 48px; font-size: 70px; font-weight: 600; color: #a8a398; }
+.reveal h2.statement { font-size: 132px; margin: 0 0 40px; line-height: 1.05; }
+.reveal .question { font-size: 74px; font-weight: 600; line-height: 1.15; margin: 0; }
+.reveal .hl { color: #ffd45c; }
+.reveal .good { color: #6fcf97; }
+.reveal .bad { color: #ff6f61; }
+.reveal .muted { color: #a8a398; }
+.reveal .slides .step { display: none; }
+
+/* Title slide QR corner */
+.reveal .slides section.title-slide { padding: 0 150px; height: 1080px; display: flex !important; align-items: center; }
+.reveal .title-grid { display: grid; grid-template-columns: 1fr 340px; gap: 60px; align-items: center; width: 100%; }
+.reveal .qr-card { text-align: center; background: #141414; border: 2px solid #2b2926; border-radius: 20px; padding: 26px 24px 20px; }
+.reveal .qr-card img { display: block; width: 280px; height: 280px; margin: 0 auto; border-radius: 12px; max-width: none; max-height: none; }
+.reveal .qr-card .qr-cap { margin: 16px 0 0; font-size: 36px; line-height: 1.1; color: #ffd45c; font-weight: 700; }
+.reveal .qr-card .qr-sub { margin: 6px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; color: #a8a398; }
+
+/* Opening Hook: live Riemann Zeta visualization + authentic quote cards */
+.reveal .slides section.hook-slide { padding: 54px 100px 44px; height: 1080px; box-sizing: border-box; }
+.reveal .hook-title { font-size: 92px; margin: 0 0 26px; line-height: 1; }
+.reveal .hook-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 40px; height: 740px; align-items: stretch; }
+.reveal .hook-left { display: grid; grid-template-rows: 340px 1fr; gap: 20px; }
+.reveal .zeta-card {
+  position: relative; background: #101114; border: 1px solid #27272a; border-radius: 16px;
+  padding: 16px 20px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+.reveal .zeta-canvas { width: 100%; height: 296px; display: block; border-radius: 10px; background: #09090b; border: 1px solid #1f2026; }
+.reveal .zeta-meta { display: flex; flex-direction: column; gap: 10px; }
+.reveal .zeta-badge { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; color: #6fcf97; letter-spacing: 0.04em; text-transform: uppercase; }
+.reveal .zeta-eq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; color: #f3efe7; font-weight: 600; margin: 0; }
+.reveal .zeta-t { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; color: #ffd45c; margin: 0; }
+.reveal .zeta-zeros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.reveal .zeta-zeros span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px;
+  padding: 3px 8px; border-radius: 6px; background: #18181b; border: 1px solid #27272a; color: #71717a;
+  transition: all 0.25s ease;
+}
+.reveal .zeta-zeros span.hit { color: #0a0a0a; background: #ffd45c; border-color: #ffd45c; font-weight: 700; }
+.reveal .quote-stack { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.reveal .q-card {
+  background: #111114; border: 1px solid #27272a; border-radius: 14px; padding: 15px 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+.reveal .q-card.featured { border-color: rgba(255, 212, 92, 0.45); background: linear-gradient(135deg, #141310 0%, #111114 100%); }
+.reveal .q-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+.reveal .q-author { font-size: 20px; font-weight: 700; color: #f3efe7; }
+.reveal .q-handle { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; color: #a8a398; }
+.reveal .q-body { font-size: 21px; line-height: 1.32; color: #e4e4e7; margin: 0; }
+.reveal .q-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; color: #6fcf97; margin: 7px 0 0; }
+.reveal .q-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.reveal .hook-right {
+  background: #111114; border: 1.5px solid rgba(255, 111, 97, 0.45); border-radius: 16px;
+  padding: 28px 30px; display: flex; flex-direction: column; justify-content: space-between;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+}
+.reveal .hook-right .hr-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; color: #ff6f61; text-transform: uppercase; letter-spacing: 0.06em; }
+.reveal .mock-chat { display: flex; flex-direction: column; gap: 16px; margin: 18px 0; }
+.reveal .mc-msg { padding: 14px 18px; border-radius: 12px; font-size: 22px; line-height: 1.35; }
+.reveal .mc-user { background: #1d2433; border: 1px solid #2e3b55; color: #f3efe7; align-self: flex-end; max-width: 90%; }
+.reveal .mc-ai { background: #18181b; border: 1px solid #27272a; color: #d4d4d8; align-self: flex-start; max-width: 92%; }
+.reveal .mc-err {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; line-height: 1.4;
+  background: rgba(255, 111, 97, 0.1); border: 1px solid rgba(255, 111, 97, 0.4);
+  color: #ff8c82; padding: 14px 16px; border-radius: 10px;
+}
+.reveal .hr-cap { font-family: "Caveat", cursive; font-size: 56px; font-weight: 700; line-height: 1.06; color: #f3efe7; margin: 0; }
+.reveal .hook-foot { text-align: center; font-size: 64px; font-weight: 700; margin: 22px 0 0; }
+
+/* Sketch slides */
+.reveal .slides section.abs { padding: 0; height: 1080px; }
+.reveal .abs-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.reveal .t { position: absolute; margin: 0; font-weight: 700; line-height: 1.06; white-space: nowrap; text-align: center; transform: translate(-50%, -50%); }
+.reveal .t.wrap { white-space: normal; }
+.reveal .t.l { transform: translate(0, -50%); text-align: left; }
+.reveal .t.r { transform: translate(-100%, -50%); text-align: right; }
+.reveal .t.big { font-size: 116px; }
+.reveal .t.title-l { font-size: 104px; }
+.reveal .t.cap { left: 960px; font-size: 72px; }
+.reveal .t.word { font-size: 116px; }
+.reveal .t.num { font-size: 116px; color: #ffd45c; }
+.reveal .t.box-label { font-size: 92px; }
+.reveal .t.lab { font-size: 58px; }
+.reveal .t.sub { font-size: 42px; font-weight: 600; color: #a8a398; }
+.reveal .t.ex { font-size: 48px; color: #ffd45c; }
+.reveal .t.axis { font-size: 46px; font-weight: 600; color: #a8a398; }
+.reveal .t.yaxis { transform: translate(-50%, -50%) rotate(-90deg); }
+.reveal .t.zone { font-size: 50px; }
+.reveal .t.ann { font-size: 54px; }
+.reveal .t.ann-s { font-size: 46px; }
+.reveal .t.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 600; }
+.reveal .t.cl-name { font-size: 42px; color: #a8a398; }
+.reveal .t.cl-prompt { font-size: 44px; }
+.reveal .t.cl-prompt.small { font-size: 38px; }
+.reveal .t.cl-out { font-size: 52px; }
+.reveal .t.cl-cap { font-size: 58px; }
+.reveal .t.u-cap { font-size: 48px; font-weight: 600; }
+.reveal .dim { position: absolute; background: rgba(10, 10, 10, 0.8); }
+
+/* Flowchart slide */
+.reveal .slides section.flow-slide { padding: 0; height: 1080px; }
+.reveal .flow-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.reveal .flow-text { position: absolute; margin: 0; text-align: center; font-weight: 700; line-height: 1.05; }
+.reveal .flow-text.q { left: 560px; width: 800px; top: 222px; font-size: 62px; }
+.reveal .flow-text.yes { left: 300px; top: 400px; font-size: 72px; }
+.reveal .flow-text.no { left: 1560px; top: 400px; font-size: 72px; }
+.reveal .flow-text.out-yes { left: 170px; width: 620px; top: 690px; font-size: 64px; }
+.reveal .flow-text.out-no { left: 1130px; width: 620px; top: 690px; font-size: 64px; }
+
+/* About-me: photo left, concise pointers + QR right */
+.reveal .slides section.intro-slide { padding: 0; }
+.reveal .intro { display: grid; grid-template-columns: 620px 1fr; column-gap: 72px; align-items: center; height: 1000px; padding: 0 90px 0 70px; }
+.reveal .intro .photo { margin: 0; max-width: none; max-height: none; width: 620px; height: 960px; object-fit: cover; border-radius: 10px; }
+.reveal .intro-right { display: flex; flex-direction: column; gap: 28px; }
+.reveal .intro-name { font-size: 92px; margin: 0; line-height: 1; }
+.reveal .intro .points { display: block; margin: 0; padding: 0; list-style: none; }
+.reveal .intro .points li { position: relative; padding-left: 36px; margin: 0 0 18px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; font-size: 34px; font-weight: 400; line-height: 1.3; text-wrap: pretty; }
+.reveal .intro .points li::before { content: "–"; position: absolute; left: 0; color: #ffd45c; }
+.reveal .intro-qr { display: flex; align-items: center; gap: 26px; margin-top: 8px; padding: 18px 24px; background: #141414; border: 1.5px solid #2b2926; border-radius: 16px; width: fit-content; }
+.reveal .intro-qr img { width: 156px; height: 156px; margin: 0; border-radius: 10px; max-width: none; max-height: none; }
+.reveal .intro-qr .qr-text { font-size: 46px; line-height: 1.1; color: #ffd45c; margin: 0; }
+.reveal .intro-qr .qr-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; color: #a8a398; margin: 6px 0 0; }
+
+/* Embedded interactive app slides */
+.reveal .slides section.embed-slide { padding: 0; width: 1920px; height: 1080px; background: #0a0a0a; }
+.reveal .embed-frame { position: absolute; inset: 0; width: 1920px; height: 1080px; border: 0; background: #0a0a0a; }
+.reveal .embed-bar {
+  position: absolute; top: 14px; right: 18px; z-index: 30;
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 999px;
+  background: rgba(10, 10, 10, 0.86); border: 1px solid rgba(243, 239, 231, 0.22);
+  backdrop-filter: blur(8px);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  font-size: 18px; line-height: 1;
+}
+.reveal .embed-bar .embed-tag { color: #ffd45c; font-weight: 600; padding: 0 8px; font-size: 16px; letter-spacing: 0.02em; }
+.reveal .embed-bar button, .reveal .embed-bar a {
+  appearance: none; border: 1px solid rgba(243, 239, 231, 0.2);
+  background: rgba(255, 255, 255, 0.06); color: #f3efe7;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  font-size: 16px; font-weight: 600; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.reveal .embed-bar button:hover, .reveal .embed-bar a:hover { background: rgba(255, 212, 92, 0.18); border-color: #ffd45c; color: #ffd45c; }
+.reveal .embed-status {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; background: #0a0a0a; color: #a8a398; z-index: 10; pointer-events: none;
+}
+.reveal .embed-status.hidden { display: none; }
+.reveal .embed-status .st-title { font-size: 72px; color: #f3efe7; margin: 0; }
+.reveal .embed-status .st-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; color: #ffd45c; margin: 0; }
+
+/* Lyrics / sing-along */
+.reveal .slides section.lyrics { text-align: center; padding: 0 120px; }
+.reveal .lyrics p { margin: 0 0 40px; font-size: 108px; font-weight: 700; line-height: 1.1; }
+.reveal .lyrics.small p { font-size: 82px; margin-bottom: 30px; }
+.reveal .lyrics .rep { margin-left: 24px; font-size: 0.6em; color: #a8a398; }
+.reveal .end-img { display: block; margin: 8px auto 0; height: 350px; width: auto; max-width: none; max-height: none; border-radius: 12px; }
+
+/* Closing: Thank you + QR */
+.reveal .slides section.thanks { text-align: center; }
+.reveal .thanks h1 { font-size: 160px; margin: 0 0 36px; }
+.reveal .thanks-qrs { display: flex; justify-content: center; gap: 90px; align-items: flex-start; }
+.reveal .thanks .qr-col { text-align: center; }
+.reveal .thanks .qr { display: block; margin: 0 auto; width: 380px; height: 380px; max-width: none; max-height: none; border-radius: 16px; }
+.reveal .thanks .url { margin: 22px 0 0; font-size: 56px; font-weight: 700; color: #ffd45c; }
+.reveal .thanks .url-sub { margin: 4px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; color: #a8a398; }
+</style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+
+    <!-- 1 · Title + Live Interactive QR (0:00–0:30) -->
+    <section class="title-slide">
+      <div class="title-grid">
+        <div>
+          <h1>AI is like GF:<br>Guide to neural<br>weights editing.</h1>
+          <p class="byline">@imdigitalashish - Ashish Kumar Verma</p>
+        </div>
+        <div class="qr-card">
+          <img src="assets/qr-slides.svg" alt="QR code to open interactive slides live">
+          <p class="qr-cap">Open slides live &amp;<br>try every demo</p>
+          <p class="qr-sub">imdigitalashish.github.io/<br>guide-to-neural-weights</p>
+        </div>
+      </div>
+      <aside class="notes">0:00–0:30 (30s) · Welcome DevFest Nagpur! Tell the room: scan the QR right now so you can tap through every single experiment live on your phone as we go. 22 minutes, zero filler, straight from prompts to neural weights.</aside>
+    </section>
+
+    <!-- 2 · Hook: Live Riemann Zeta Visualization + Real Quote Cards vs Us (0:30–1:30) -->
+    <section class="hook-slide" data-hook>
+      <h2 class="hook-title">Have you ever wondered…</h2>
+      <div class="hook-grid">
+        <div class="hook-left">
+          <div class="zeta-card">
+            <canvas class="zeta-canvas" id="zeta-canvas" width="540" height="320"></canvas>
+            <div class="zeta-meta">
+              <span class="zeta-badge">● Live Math · Critical Line Re(s) = ½</span>
+              <p class="zeta-eq">ζ(½ + i·t) = 0</p>
+              <p class="zeta-t" id="zeta-t">t = 0.000 · zeros hit: 0/8</p>
+              <div class="zeta-zeros" id="zeta-zeros">
+                <span>14.13</span><span>21.02</span><span>25.01</span><span>30.42</span>
+                <span>32.94</span><span>37.59</span><span>40.92</span><span>43.33</span>
+              </div>
+            </div>
+          </div>
+          <div class="quote-stack">
+            <div class="q-card featured">
+              <div class="q-head">
+                <span class="q-author">Levent Alpöge · Anthropic</span>
+                <span class="q-handle">Nov 20, 2026 · Lean 4</span>
+              </div>
+              <p class="q-body">“I believe I have, working with Claude, discovered a proof of the Riemann Hypothesis.”</p>
+              <p class="q-sub">Lean FRO &amp; Mathlib: “We hereby certify that both the statement and the proof… are correct.”</p>
+            </div>
+            <div class="q-row2">
+              <div class="q-card">
+                <div class="q-head">
+                  <span class="q-author">LEAP 71 · Noyron AI</span>
+                  <span class="q-handle">Aerospace</span>
+                </div>
+                <p class="q-body">AI-designed 3D-printed cryogenic aerospike rocket engine — built in weeks, hot-fired on first try.</p>
+              </div>
+              <div class="q-card">
+                <div class="q-head">
+                  <span class="q-author">NASA Ames · ExoMiner</span>
+                  <span class="q-handle">arXiv:2111.10009</span>
+                </div>
+                <p class="q-body">Deep neural net validated <strong>301 new exoplanets</strong> from Kepler light curves at 99% precision.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hook-right fragment" data-fragment-index="0">
+          <span class="hr-tag">Meanwhile, some of us…</span>
+          <div class="mock-chat">
+            <div class="mc-msg mc-user">Build me a working game from my idea</div>
+            <div class="mc-msg mc-ai">Sure! Here is your complete game…</div>
+            <div class="mc-err">Uncaught ReferenceError: startGame is not defined<br>▶ Canvas: 0×0 · Blank white screen</div>
+            <div class="mc-msg mc-user">Fix it please 😭</div>
+            <div class="mc-msg mc-ai">You're absolutely right! Let me rewrite everything…</div>
+          </div>
+          <p class="hr-cap">Can't even ship one working game or project out of our mind.</p>
+        </div>
+      </div>
+      <p class="hook-foot fragment" data-fragment-index="1">Why the gap? <span class="hl">Let's dig into the mechanism.</span></p>
+      <aside class="notes">0:30–1:30 (60s) · Point at the live Riemann ζ(1/2 + it) spiral hitting exact non-trivial zeros on the critical line + real quotes: Levent Alpöge (Nov 20, 2026; Lean FRO/Mathlib certified the Lean check, Clay Math Institute evaluating unhurriedly), LEAP 71's hot-fired AI aerospike rocket engine, and NASA ExoMiner's 301 validated exoplanets. Press → for the relatable "You're absolutely right! Blank white screen" contrast!</aside>
+    </section>
+
+    <!-- 3 · Mechanism & Short Answer (1:30–2:30) -->
+    <section>
+      <h2 class="statement">The short answer.</h2>
+      <p class="question fragment">First: understand <span class="hl">what goes in</span>, <span class="hl">what goes out</span>, and how models decide from your prompts.</p>
+      <p class="question fragment" style="margin-top:46px">Every great wonder outside is driven by a <span class="good">human brain + domain knowledge</span>.</p>
+      <p class="question fragment" style="margin-top:46px;color:#ffd45c">If you don't know your domain well enough, you can't talk to AI to build those things.</p>
+      <aside class="notes">1:30–2:30 (60s) · Plant the thesis right up front before the bio. Domain knowledge decides the words you put in — and we'll prove WHY mechanically in the next 18 minutes.</aside>
+    </section>
+
+    <!-- 4 · Fast Intro + QR (2:30–3:20) -->
+    <section class="intro-slide">
+      <div class="intro">
+        <img class="photo" src="assets/ashish.jpg" alt="Ashish Kumar Verma">
+        <div class="intro-right">
+          <h2 class="intro-name">Ashish Kumar Verma</h2>
+          <ul class="points">
+            <li>Panelist with the Prime Minister of India</li>
+            <li>Researcher at Microsoft</li>
+            <li>Created technologies competing on par with Claude</li>
+            <li>Created harnesses #1 in the world right now</li>
+            <li>Youngest Google Developer Expert Globally</li>
+          </ul>
+          <div class="intro-qr">
+            <img src="assets/qr-systemsofashish.svg" alt="QR code for systemsofashish.com">
+            <div>
+              <p class="qr-text">Scan &amp; follow</p>
+              <p class="qr-sub">systemsofashish.com</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="notes">2:30–3:20 (50s) · Keep this punchy — 45 seconds max. Point at the QR for systemsofashish.com, then jump straight into Part 1.</aside>
+    </section>
+
+    <!-- 5 · Quick Check: Tokens & Context Length (3:20–3:45) -->
+    <section class="flow-slide" data-flow>
+      <svg class="flow-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g data-g="q"></g>
+        <g class="fragment" data-fragment-index="0" data-g="yes"></g>
+        <g class="fragment" data-fragment-index="1" data-g="no"></g>
+      </svg>
+      <p class="flow-text q">Do you know tokens<br>&amp; context length?</p>
+      <p class="flow-text yes fragment" data-fragment-index="0">Yes</p>
+      <p class="flow-text no fragment" data-fragment-index="1">No</p>
+      <p class="flow-text out-yes fragment" data-fragment-index="0">Then I won't bore<br>you with it.</p>
+      <p class="flow-text out-no fragment" data-fragment-index="1">Then I'm boring<br>you anyway.</p>
+      <aside class="notes">3:20–3:45 (25s) · Quick laugh, wake the room up, move immediately into how chat actually hits the model.</aside>
+    </section>
+
+    <!-- 6 · Pipeline: hi → 1 → model → 2 → hello (3:45–4:30) -->
+    <section class="abs" data-pipe>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="fragment" data-fragment-index="0" data-g="p1"></g>
+        <g class="fragment" data-fragment-index="1" data-g="p2"></g>
+        <g class="fragment" data-fragment-index="2" data-g="p3"></g>
+      </svg>
+      <p class="t l title-l" style="left:170px;top:140px">Part 1 · What actually happens when you type "hi"</p>
+      <p class="t word" style="left:220px;top:480px">hi</p>
+      <p class="t num fragment" data-fragment-index="0" style="left:560px;top:480px">1</p>
+      <p class="t box-label fragment" data-fragment-index="1" style="left:960px;top:480px">model</p>
+      <p class="t num fragment" data-fragment-index="1" style="left:1360px;top:480px">2</p>
+      <p class="t word fragment" data-fragment-index="2" style="left:1700px;top:480px">hello</p>
+      <p class="t cap fragment" data-fragment-index="2" style="top:820px">Words become tokens. The model returns numbers.<br><span class="hl">Now watch what happens in a real Chat API.</span></p>
+      <aside class="notes">3:45–4:30 (45s) · Next slide is the live interactive Chat API ↔ Context Window visualizer. Tell the audience to tap on their phones too.</aside>
+    </section>
+
+    <!-- 7 · EMBEDDED DEMO 1: Chat API ↔ Context Window (4:30–6:00) -->
+    <section class="embed-slide" data-embed="../chat-context/" data-label="Live · Chat API ↔ Context Window">
+      <div class="embed-bar">
+        <span class="embed-tag">1/8 · Chat API ↔ Context</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../chat-context/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Chat API ↔ Context Visualizer</p>
+        <p class="st-sub">Loading ../chat-context/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Chat API and Context Window Visualizer" loading="lazy"></iframe>
+      <aside class="notes">4:30–6:00 (90s) · Send "hi", then step turns. Point left (chat window) vs right (full POST /v1/chat/completions history resent every turn, filling the context window). Audience can type right in this slide on their phone!</aside>
+    </section>
+
+    <!-- 8 · Law 1: Dumb Zone (6:00–6:50) -->
+    <section class="abs" data-dz>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="dz-axes"></g>
+        <g class="dz-zone dz-smart" opacity="0.3"></g>
+        <g class="dz-zone dz-dumb" opacity="0.3"></g>
+        <g class="dz-zone dz-garbage" opacity="0.3"></g>
+        <g class="dz-thr"></g>
+        <g fill="none" stroke="#f3efe7" stroke-width="7" stroke-linecap="round">
+          <path class="dz-seg" d="M240,330 C420,318 700,322 900,345"/>
+          <path class="dz-seg" d="M900,345 C1030,365 1180,470 1350,600"/>
+          <path class="dz-seg" d="M1350,600 C1480,690 1620,745 1760,770"/>
+        </g>
+      </svg>
+      <p class="t l title-l" style="left:170px;top:110px">Law 1 · The Dumb Zone Effect</p>
+      <p class="t axis" style="left:1000px;top:885px">tokens in the context →</p>
+      <p class="t axis yaxis" style="left:175px;top:540px">how smart it is</p>
+      <p class="t zone dz-l1" style="left:570px;top:785px;color:#6fcf97">smart zone</p>
+      <p class="t ann dz-l1" style="left:570px;top:430px">optimal context window</p>
+      <p class="t ann-s dz-l2" style="left:900px;top:240px;color:#ffd45c">crossing ~40% of the window</p>
+      <p class="t zone dz-l3" style="left:1125px;top:785px;color:#ffd45c">dumb zone</p>
+      <p class="t ann dz-l3" style="left:1235px;top:420px">performance degrades</p>
+      <p class="t zone dz-l4" style="left:1565px;top:785px;color:#ff6f61">garbage zone</p>
+      <p class="t ann dz-l4" style="left:1565px;top:560px;color:#ff6f61">errors breed errors</p>
+      <span class="fragment step" data-fragment-index="0"></span>
+      <span class="fragment step" data-fragment-index="1"></span>
+      <span class="fragment step" data-fragment-index="2"></span>
+      <span class="fragment step" data-fragment-index="3"></span>
+      <aside class="notes">6:00–6:50 (50s) · Quality drops long before the window is full (~40% dumb zone, Dex Horthy; NoLiMa; Sinha et al. self-conditioning). Next slide: live meter from 193 real Codex sessions.</aside>
+    </section>
+
+    <!-- 9 · EMBEDDED DEMO 2: Dumb Zone Context Meter (6:50–7:40) -->
+    <section class="embed-slide" data-embed="../dumb-zone/" data-label="Live · Dumb Zone Context Meter">
+      <div class="embed-bar">
+        <span class="embed-tag">2/8 · Dumb Zone Meter</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../dumb-zone/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Dumb Zone Context Meter</p>
+        <p class="st-sub">Loading ../dumb-zone/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Dumb Zone Context Meter" loading="lazy"></iframe>
+      <aside class="notes">6:50–7:40 (50s) · Step turns quickly, show 43.8K before typing a word, hit Compact to show recovery.</aside>
+    </section>
+
+    <!-- 10 · Law 2: Clustering + Domain Inference (7:40–8:40) -->
+    <section class="abs" data-cl>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="cl-hl1"></g>
+        <g class="cl-hl2"></g>
+        <g class="cl-map"></g>
+        <g class="cl-a1"></g>
+        <g class="cl-a2"></g>
+      </svg>
+      <p class="t l title-l" style="left:170px;top:110px">Law 2 · The Clustering Law</p>
+      <p class="t cl-name" style="left:700px;top:505px">frontend</p>
+      <p class="t cl-name" style="left:960px;top:465px">backend</p>
+      <p class="t cl-name" style="left:1220px;top:505px">auth</p>
+      <p class="t cl-name" style="left:700px;top:765px">payments</p>
+      <p class="t cl-name" style="left:960px;top:805px">design</p>
+      <p class="t cl-name" style="left:1220px;top:765px">deploy</p>
+      <p class="t cl-prompt cl-p1" style="left:335px;top:500px">Add rate limiting<br>to /login</p>
+      <p class="t cl-prompt small cl-p2" style="left:335px;top:500px">Build frontend,<br>backend, login,<br>payments, design<br>&amp; deploy it</p>
+      <p class="t cl-out cl-o1" style="left:1600px;top:400px;color:#6fcf97">focused answer ✓</p>
+      <p class="t cl-out cl-o2" style="left:1600px;top:530px;color:#ff6f61">scattered,<br>non-deterministic ✗</p>
+      <p class="t cl-cap" style="left:960px;top:940px">Your prompt activates neuron clusters.<br><span class="hl">Don't know the words → can't activate the neurons → learn more.</span></p>
+      <span class="fragment step" data-fragment-index="0"></span>
+      <span class="fragment step" data-fragment-index="1"></span>
+      <span class="fragment step" data-fragment-index="2"></span>
+      <aside class="notes">7:40–8:40 (60s) · Crucial inference connecting back to the opening: your words literally select which neuron clusters fire. If you don't know your domain's words, you can't activate those neurons — so you have to learn more.</aside>
+    </section>
+
+    <!-- 11 · EMBEDDED DEMO 3: Clustering / Prompt-Footprint (8:40–9:30) -->
+    <section class="embed-slide" data-embed="../clustering/" data-label="Live · Clustering Law Demo">
+      <div class="embed-bar">
+        <span class="embed-tag">3/8 · Clustering Demo</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../clustering/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Clustering / Prompt-Footprint</p>
+        <p class="st-sub">Loading ../clustering/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Clustering Law Prompt-Footprint Demo" loading="lazy"></iframe>
+      <aside class="notes">8:40–9:30 (50s) · Click one focused preset vs one messy 6-job prompt to show scattered clusters live.</aside>
+    </section>
+
+    <!-- 12 · Law 3: U-Shaped Attention (9:30–10:15) -->
+    <section class="abs" data-u>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="u-axis"></g>
+        <g class="u-glow"></g>
+        <g class="u-cells"></g>
+        <path class="u-curve" d="M265,280 C400,520 640,560 960,560 C1280,560 1520,520 1655,280" fill="none" stroke="#f3efe7" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <div class="dim u-dim" style="left:468px;top:645px;width:982px;height:90px"></div>
+      <p class="t l title-l" style="left:170px;top:110px">Law 3 · U-Shaped Attention</p>
+      <p class="t axis yaxis u-ylab" style="left:180px;top:430px">attention</p>
+      <p class="t axis" style="left:330px;top:785px">first</p>
+      <p class="t axis" style="left:960px;top:785px">middle</p>
+      <p class="t axis" style="left:1590px;top:785px">last</p>
+      <p class="t ann u-rem" style="left:330px;top:235px;color:#6fcf97">remembered</p>
+      <p class="t ann u-rem" style="left:1590px;top:235px;color:#6fcf97">remembered</p>
+      <p class="t ann u-lost" style="left:960px;top:470px;color:#ff6f61">lost in the middle</p>
+      <p class="t u-cap" style="left:960px;top:925px">Put critical instructions at the start and repeat key constraints at the end.</p>
+      <span class="fragment step" data-fragment-index="0"></span>
+      <span class="fragment step" data-fragment-index="1"></span>
+      <span class="fragment step" data-fragment-index="2"></span>
+      <aside class="notes">9:30–10:15 (45s) · Start and end get attention; middle fades. Next slide: measured Qwen2.5 recall + attention sink.</aside>
+    </section>
+
+    <!-- 13 · EMBEDDED DEMO 4: U-Shaped Attention (10:15–10:55) -->
+    <section class="embed-slide" data-embed="../u-shape/" data-label="Live · U-Shaped Attention">
+      <div class="embed-bar">
+        <span class="embed-tag">4/8 · U-Shape Demo</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../u-shape/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">U-Shaped Attention</p>
+        <p class="st-sub">Loading ../u-shape/ …</p>
+      </div>
+      <iframe class="embed-frame" title="U-Shaped Attention Demo" loading="lazy"></iframe>
+      <aside class="notes">10:15–10:55 (40s) · Drag needle to 50% (8/10), point at token-0 sink, toggle fix (Q) → recovers to 10/10.</aside>
+    </section>
+
+    <!-- 14 · The Bridge: 50-60% Prompting vs 40% Model Engineering (10:55–11:55) -->
+    <section class="abs" data-split>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g data-g="bar60"></g>
+        <g class="fragment" data-fragment-index="0" data-g="bar40"></g>
+      </svg>
+      <p class="t l title-l" style="left:160px;top:120px">Where prompting stops…</p>
+      <p class="t big good" style="left:600px;top:435px">50–60%</p>
+      <p class="t lab" style="left:600px;top:560px">Predictable behaviors</p>
+      <p class="t sub" style="left:600px;top:635px">Part 1 (prompting) is enough</p>
+
+      <p class="t big hl fragment" data-fragment-index="0" style="left:1410px;top:435px">40%</p>
+      <p class="t lab fragment" data-fragment-index="0" style="left:1410px;top:560px">Your business edge</p>
+      <p class="t sub fragment" data-fragment-index="0" style="left:1410px;top:635px">Consistent · Specialized · Low cost</p>
+
+      <p class="t cap fragment" data-fragment-index="1" style="top:870px">Otherwise frontier prompting gets <span class="bad">way too costly</span>.<br>So now we open the box: <span class="hl">Model &amp; Weights Engineering</span>.</p>
+      <aside class="notes">10:55–11:55 (60s) · Pivot from Part 1 (prompt engineers) to Part 2 (model engineers). 50–60% of tasks are predictable so prompting works; the 40% your business needs reliably at low cost demands going inside the model.</aside>
+    </section>
+
+    <!-- 15 · Part 2: Gemma Scope 2 Lens — Steer, Ablate, Swap (11:55–12:55) -->
+    <section class="abs" data-gemma>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g data-g="box"></g>
+        <g class="fragment" data-fragment-index="0" data-g="ops"></g>
+      </svg>
+      <p class="t l title-l" style="left:140px;top:110px">Part 2 · See inside with <span class="hl">Gemma Scope 2 Lens</span></p>
+      <p class="t sub l" style="left:140px;top:200px">Google DeepMind SAEs &amp; Transcoders on Gemma 3 270M — literally look at firing features</p>
+
+      <p class="t lab" style="left:360px;top:520px">Gemma 3<br>residual stream</p>
+
+      <p class="t lab good fragment" data-fragment-index="0" style="left:1080px;top:365px">Steer ↑</p>
+      <p class="t sub l fragment" data-fragment-index="0" style="left:1230px;top:365px">amplify a feature</p>
+
+      <p class="t lab bad fragment" data-fragment-index="0" style="left:1080px;top:520px">Ablate ×</p>
+      <p class="t sub l fragment" data-fragment-index="0" style="left:1230px;top:520px">silence a feature</p>
+
+      <p class="t lab hl fragment" data-fragment-index="0" style="left:1080px;top:675px">Swap ⇄</p>
+      <p class="t sub l fragment" data-fragment-index="0" style="left:1230px;top:675px">replace a concept</p>
+
+      <p class="t cap fragment" data-fragment-index="1" style="top:910px">Edit behavior <span class="hl">on the fly</span> for consistent results — let's try it live.</p>
+      <aside class="notes">11:55–12:55 (60s) · Highlight Google DeepMind's Gemma Scope 2 on Gemma 3 270M (perfect for DevFest!). Explain Steer, Ablate, Swap in 20 seconds, then flip straight into the live interactive Lens on the next slide.</aside>
+    </section>
+
+    <!-- 16 · EMBEDDED DEMO 5: Hosted Gemma Scope 2 Lens (12:55–14:35) -->
+    <section class="embed-slide" data-embed="../gemma-lens/" data-label="Live · Gemma Scope 2 Lens">
+      <div class="embed-bar">
+        <span class="embed-tag">5/8 · Gemma Scope 2 Lens</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../gemma-lens/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Gemma Scope 2 Lens</p>
+        <p class="st-sub">Loading ../gemma-lens/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Hosted Gemma Scope 2 Lens" loading="lazy"></iframe>
+      <aside class="notes">12:55–14:35 (100s) · Spin the 3D activation terrain, inspect a feature, then click Steer / Ablate / Swap to show real Gemma 3 270M outputs shifting before vs after. Tell the room to tap it on their phones too!</aside>
+    </section>
+
+    <!-- 17 · Part 3: Advanced Weights Editing (14:35–15:45) -->
+    <section class="abs" data-weights>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g data-g="c1"></g>
+        <g class="fragment" data-fragment-index="0" data-g="c2"></g>
+        <g class="fragment" data-fragment-index="1" data-g="c3"></g>
+        <g class="fragment" data-fragment-index="2" data-g="c4"></g>
+      </svg>
+      <p class="t l title-l" style="left:140px;top:110px">Part 3 · Editing the <span class="hl">Weights</span> Themselves</p>
+
+      <p class="t lab bad" style="left:510px;top:315px">1 · Manipulate</p>
+      <p class="t mono sub" style="left:510px;top:395px">1,024 weights (0.0001%)</p>
+      <p class="t sub" style="left:510px;top:455px">PPL 21.5 → 35.0</p>
+
+      <p class="t lab hl fragment" data-fragment-index="0" style="left:1410px;top:315px">2 · Paris → Marseille</p>
+      <p class="t mono sub fragment" data-fragment-index="0" style="left:1410px;top:395px">1.02M weights (0.117%)</p>
+      <p class="t sub fragment" data-fragment-index="0" style="left:1410px;top:455px">PPL doubles (21.5 → 43.7) · superposition</p>
+
+      <p class="t lab good fragment" data-fragment-index="1" style="left:510px;top:645px">3 · MIT Weight-Space Prog.</p>
+      <p class="t mono sub fragment" data-fragment-index="1" style="left:510px;top:725px">130,188 weights (0.015%)</p>
+      <p class="t sub fragment" data-fragment-index="1" style="left:510px;top:785px">Stops 7×8 loop (650+ → 185 tok)</p>
+
+      <p class="t lab bad fragment" data-fragment-index="2" style="left:1410px;top:645px">4 · Super Weights</p>
+      <p class="t mono sub fragment" data-fragment-index="2" style="left:1410px;top:725px">Gated Qwen3.5 survives (1.00×)</p>
+      <p class="t sub fragment" data-fragment-index="2" style="left:1410px;top:785px">Qwen3-0.6B: 5 / 596M → 141.8× collapse</p>
+
+      <p class="t cap fragment" data-fragment-index="2" style="top:960px">One weight, many jobs — <span class="hl">let's open the live Weights Lab.</span></p>
+      <aside class="notes">14:35–15:45 (70s) · Walk all 4 measured presets in 60s. Emphasize the honest negative on Qwen3.5 (gated attention, NeurIPS 2025 Best Paper) vs the dramatic 5-number collapse on older Qwen3-0.6B.</aside>
+    </section>
+
+    <!-- 18 · EMBEDDED DEMO 6: Hosted Weights Editing Lab (15:45–17:15) -->
+    <section class="embed-slide" data-embed="../weights-lab/" data-label="Live · Weights Editing Lab">
+      <div class="embed-bar">
+        <span class="embed-tag">6/8 · Weights Editing Lab</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../weights-lab/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Weights Editing Lab</p>
+        <p class="st-sub">Loading ../weights-lab/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Hosted Weights Editing Lab" loading="lazy"></iframe>
+      <aside class="notes">15:45–17:15 (90s) · Click Manipulate → Paris→Marseille → MIT → Super Weight Hunt → press B for the 5-number Qwen3-0.6B collapse (141.8× PPL) → 5,000-weight control.</aside>
+    </section>
+
+    <!-- 19 · EMBEDDED DEMO 7: Zero-Data Weight Compiler (17:15–18:00) -->
+    <section class="embed-slide" data-embed="../zero-data/" data-label="Live · Zero-Data Weight Compiler">
+      <div class="embed-bar">
+        <span class="embed-tag">7/8 · Zero-Data Weights</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../zero-data/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Zero-Data Weight Compiler</p>
+        <p class="st-sub">Loading ../zero-data/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Zero-Data Weight Compiler Demo" loading="lazy"></iframe>
+      <aside class="notes">17:15–18:00 (45s) · Fast kicker: weights don't only have to be trained — another AI wrote all 97 weights of this medical net with zero training rows (80.2% vs 78.1% trained, 49.1% shuffled, with honest contamination audit).</aside>
+    </section>
+
+    <!-- 20 · Part 4: Research, Experiment Tree & Pareto Frontier (18:00–18:45) -->
+    <section class="abs" data-pareto>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g data-g="tree"></g>
+        <g class="fragment" data-fragment-index="0" data-g="frontier"></g>
+      </svg>
+      <p class="t l title-l" style="left:140px;top:110px">Part 4 · How researchers automate both</p>
+      <p class="t lab" style="left:470px;top:260px">Experiment Tree</p>
+      <p class="t sub" style="left:470px;top:820px">1 hypothesis = 1 git branch<br>fixed eval · kill guesses · promote winners</p>
+
+      <p class="t lab hl fragment" data-fragment-index="0" style="left:1420px;top:260px">Pareto Frontier</p>
+      <p class="t axis fragment" data-fragment-index="0" style="left:1420px;top:760px">cost / latency →</p>
+      <p class="t axis yaxis fragment" data-fragment-index="0" style="left:1045px;top:525px">score</p>
+      <p class="t sub fragment" data-fragment-index="0" style="left:1420px;top:845px">Every prompt &amp; weight edit measured<br>against its parent — zero guesswork</p>
+      <aside class="notes">18:00–18:45 (45s) · Show how researchers actually connect prompt engineering + weights engineering: treat every idea as a git branch, run a fixed eval, kill intuition that regresses (like the over-constrained prompt dropping to 44.7!), and push the Pareto frontier.</aside>
+    </section>
+
+    <!-- 21 · EMBEDDED DEMO 8: Experiment Tree & Pareto Frontier Lab (18:45–19:30) -->
+    <section class="embed-slide" data-embed="../pareto-lab/" data-label="Live · Experiment Tree & Pareto Lab">
+      <div class="embed-bar">
+        <span class="embed-tag">8/8 · Experiment Tree &amp; Pareto</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../pareto-lab/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Experiment Tree &amp; Pareto Lab</p>
+        <p class="st-sub">Loading ../pareto-lab/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Experiment Tree and Pareto Frontier Lab" loading="lazy"></iframe>
+      <aside class="notes">18:45–19:30 (45s) · Tap through Tree → Pareto Frontier to show bare 33.5 → 4 rules 74.7 → fixed 82.4 (and the over-constrained failure at 44.7).</aside>
+    </section>
+
+    <!-- 22 · Climax Animation: Information Theory, AI Slop & Scoped RSI (19:30–20:50) -->
+    <section class="abs" data-infotheory>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="it-sun1"></g>
+        <g class="it-bar1"></g>
+        <g class="it-sun2"></g>
+        <g class="it-bar2"></g>
+        <g class="it-axes"></g>
+        <g class="it-slop" opacity="0.34"></g>
+        <path class="it-bell" d="M210,730 C410,728 520,300 760,300 C1000,300 1110,728 1310,730" fill="none" stroke="#f3efe7" stroke-width="7" stroke-linecap="round"/>
+        <g class="it-rsi"></g>
+        <path class="it-break" d="M980,530 C1100,450 1190,410 1320,460" fill="none" stroke="#6fcf97" stroke-width="8" stroke-linecap="round"/>
+        <g class="it-tail"></g>
+      </svg>
+      <p class="t l title-l" style="left:140px;top:105px">Information Theory &amp; <span class="hl">AI Slop</span></p>
+
+      <!-- s0: Sun rises in the east -->
+      <p class="t lab it-s0" style="left:500px;top:520px">"The sun rises in the east."</p>
+      <p class="t sub it-s0" style="left:500px;top:600px">expected → <span style="color:#a8a398">0 weight</span></p>
+
+      <!-- s1: Sun will NOT rise in the east -->
+      <p class="t lab hl it-s1" style="left:1410px;top:520px">"The sun will <span class="bad">NOT</span> rise in the east."</p>
+      <p class="t lab hl it-s1" style="left:1410px;top:605px">contradiction → HUGE weight</p>
+
+      <!-- s2: Bell curve (80% AI slop) + RSI box -->
+      <p class="t lab bad it-s2" style="left:760px;top:525px">80% AI slop</p>
+      <p class="t sub it-s2" style="left:760px;top:605px">pretraining average · loses value</p>
+      <p class="t axis it-s2" style="left:760px;top:785px">everyone gets this</p>
+
+      <p class="t lab hl it-s2" style="left:1580px;top:365px">RSI</p>
+      <p class="t sub it-s2" style="left:1580px;top:510px">scoped in boxes</p>
+      <p class="t sub it-s2" style="left:1580px;top:575px">follows instructions</p>
+      <p class="t sub it-s2" style="left:1580px;top:640px">not true curiosity</p>
+
+      <!-- s3: Break out to the tail -->
+      <p class="t lab good it-s3" style="left:1290px;top:380px">new design ✨</p>
+      <p class="t cap it-s3" style="top:935px">Stop learning → <span class="bad">AI slop</span>. &nbsp;&nbsp; Keep learning → <span class="good">value</span>.</p>
+
+      <span class="fragment step" data-fragment-index="0"></span>
+      <span class="fragment step" data-fragment-index="1"></span>
+      <span class="fragment step" data-fragment-index="2"></span>
+      <aside class="notes">19:30–20:50 (80s) · Spell out "self-improving AI (RSI)" once! s0: Sun rises in east = expected = 0 bits/weight. s1: Sun will NOT rise = huge information weight. s2: AI slop is just the 80% pretraining average; RSI runs inside scoped boxes following instructions. s3: Only learning pushes you to the high-information tail where new design and real value live.</aside>
+    </section>
+
+    <!-- 23–27 · Closing Song (20:50–21:40) -->
+    <section class="lyrics">
+      <p>AI bol raha, mera context phat gaya</p>
+      <p>Ek pal toh ab mujhe tum compact kar bhi do</p>
+      <aside class="notes">20:50–21:40 (50s) · Sing-along close!</aside>
+    </section>
+
+    <section class="lyrics">
+      <p>Pehle token pe atka, jaise pehla mera pyaar</p>
+      <p>Aakhri line hai yaad, beech mein andhkaar</p>
+    </section>
+
+    <section class="lyrics">
+      <p>Chaalis percent tak main tha bada samajhdaar</p>
+      <p>aage context bhara, dimaag hua bekaar</p>
+    </section>
+
+    <section class="lyrics">
+      <p>Give me some context length</p>
+      <p>Give meeeee some context length <span class="rep">×2</span></p>
+      <p>Oh, I don't wanna lose my work</p>
+    </section>
+
+    <section class="lyrics small">
+      <p>Mere dost tum ghost nai hue ho</p>
+      <p>Bas Context length ke bahar gir gye ho</p>
+      <p>Laws apply karo</p>
+      <p>ho skta hai Wo U-Shaped attention ke starting me rakhe?</p>
+      <img class="end-img" src="assets/pleading-cat.png" alt="Pleading cat">
+    </section>
+
+    <!-- 28 · Thank You + QRs (21:40–22:00) -->
+    <section class="thanks">
+      <h1>Thank you</h1>
+      <div class="thanks-qrs">
+        <div class="qr-col">
+          <img class="qr" src="assets/qr-systemsofashish.svg" alt="QR code for systemsofashish.com">
+          <p class="url">systemsofashish.com</p>
+          <p class="url-sub">@imdigitalashish</p>
+        </div>
+        <div class="qr-col">
+          <img class="qr" src="assets/qr-slides.svg" alt="QR code for interactive slides">
+          <p class="url">All 8 Live Demos</p>
+          <p class="url-sub">imdigitalashish.github.io/guide-to-neural-weights</p>
+        </div>
+      </div>
+      <aside class="notes">21:40–22:00 (20s) · Hard stop right at 22:00. Leave both QRs up for photos & questions.</aside>
+    </section>
+
+  </div>
+</div>
+<script src="vendor/reveal/reveal.js"></script>
+<script src="vendor/reveal/plugin/notes.js"></script>
+<script src="vendor/gsap/gsap.min.js"></script>
+<script src="vendor/gsap/MorphSVGPlugin.min.js"></script>
+<script src="vendor/gsap/DrawSVGPlugin.min.js"></script>
+<script src="vendor/rough/rough.js"></script>
+<script src="kit.js"></script>
+<script>
+Reveal.initialize({
+  width: 1920, height: 1080, margin: 0.04,
+  hash: true, controls: true, progress: true, slideNumber: 'c/t',
+  center: true, transition: 'fade', plugins: [RevealNotes]
+});
+
+// Lazy-load embedded interactive demo iframes + unload off-screen iframes so phones never OOM.
+(() => {
+  const embeds = [...document.querySelectorAll('section.embed-slide')];
+  const loadSlide = sec => {
+    if (!sec || !sec.classList.contains('embed-slide')) return;
+    const iframe = sec.querySelector('iframe.embed-frame');
+    const status = sec.querySelector('.embed-status');
+    const url = sec.dataset.embed;
+    if (!iframe || !url || iframe.dataset.loaded === '1') return;
+    iframe.dataset.loaded = '1';
+    iframe.addEventListener('load', () => {
+      if (iframe.dataset.loaded === '1' && status) status.classList.add('hidden');
+    }, { once: true });
+    iframe.src = url;
+  };
+  const unloadSlide = sec => {
+    const iframe = sec.querySelector('iframe.embed-frame');
+    const status = sec.querySelector('.embed-status');
+    if (!iframe || iframe.dataset.loaded !== '1') return;
+    iframe.dataset.loaded = '0';
+    iframe.src = 'about:blank';
+    if (status) status.classList.remove('hidden');
+  };
+  const syncEmbeds = () => {
+    const cur = Reveal.getCurrentSlide();
+    embeds.forEach(sec => {
+      if (sec === cur) loadSlide(sec);
+      else unloadSlide(sec);
+    });
+  };
+  embeds.forEach(sec => {
+    sec.querySelectorAll('.embed-bar button[data-nav]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (btn.dataset.nav === 'prev') Reveal.prev();
+        else Reveal.next();
+      });
+    });
+  });
+  window.addEventListener('message', e => {
+    if (!e.data || e.data.type !== 'deck-nav') return;
+    if (e.data.dir === 'prev') Reveal.prev();
+    else if (e.data.dir === 'next') Reveal.next();
+  });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const cur = Reveal.getCurrentSlide();
+      if (cur && cur.classList.contains('embed-slide')) {
+        window.focus();
+      }
+    }
+  });
+  Reveal.on('ready', syncEmbeds);
+  Reveal.on('slidechanged', syncEmbeds);
+})();
+
+// Slide 2: Live animated Riemann Zeta ζ(1/2 + it) critical-line spiral (real zeros via Euler-Maclaurin)
+(() => {
+  const slide = document.querySelector('[data-hook]');
+  const canvas = document.getElementById('zeta-canvas');
+  const tLabel = document.getElementById('zeta-t');
+  const zeroSpans = [...document.querySelectorAll('#zeta-zeros span')];
+  if (!slide || !canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const ZEROS = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178, 40.918719, 43.327073];
+
+  // Exact-to-visual-precision ζ(1/2 + i*t) using alternating Dirichlet eta + Borwein acceleration (n = 18)
+  const N = 18;
+  const d = new Float64Array(N + 1);
+  // Precompute Borwein coefficients d_k = n * sum_{i=0}^k ((n+i-1)! * 4^i) / ((n-i)! * (2i)!)
+  const fact = [1];
+  for (let i = 1; i <= 2 * N + 2; i++) fact[i] = fact[i - 1] * i;
+  let running = 0;
+  for (let i = 0; i <= N; i++) {
+    running += (N * fact[N + i - 1 >= 0 ? N + i - 1 : 0] * Math.pow(4, i)) / (fact[N - i] * fact[2 * i]);
+    d[i] = running;
+  }
+  const dn = d[N];
+
+  function zetaHalf(t) {
+    // η(s) = (1 / d_n) * sum_{k=0}^{n-1} (-1)^k (d_n - d_k) / (k+1)^s
+    let er = 0, ei = 0;
+    for (let k = 0; k < N; k++) {
+      const m = k + 1;
+      const coeff = ((k & 1) ? -1 : 1) * (dn - d[k]) / Math.sqrt(m);
+      const ang = -t * Math.log(m);
+      er += coeff * Math.cos(ang);
+      ei += coeff * Math.sin(ang);
+    }
+    er /= dn; ei /= dn;
+    // ζ(s) = η(s) / (1 - 2^(1 - s)), with 1 - s = 1/2 - it
+    const r2 = Math.SQRT2;
+    const a2 = -t * Math.LN2;
+    const dr = 1 - r2 * Math.cos(a2);
+    const di = -r2 * Math.sin(a2);
+    const denom = dr * dr + di * di;
+    return [(er * dr + ei * di) / denom, (ei * dr - er * di) / denom];
+  }
+
+  // Precompute dense points for t in [0.2, 45.2]
+  const TMAX = 45.2, STEPS = 1800;
+  const pts = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const t = 0.2 + (i / STEPS) * (TMAX - 0.2);
+    const [re, im] = zetaHalf(t);
+    pts.push([t, re, im]);
+  }
+
+  const cx = W * 0.42, cy = H * 0.50, scale = 58;
+  let progress = 0, raf = 0, lastTs = 0;
+
+  function render(ts) {
+    if (Reveal.getCurrentSlide() !== slide) { raf = 0; return; }
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    progress = (progress + dt * 0.068) % 1.08;
+    const frac = Math.min(1, progress);
+    const idx = Math.max(1, Math.floor(frac * STEPS));
+    const curT = pts[idx][0];
+
+    ctx.clearRect(0, 0, W, H);
+    // Subtle axes + origin crosshair
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, cy); ctx.lineTo(W, cy);
+    ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
+    ctx.stroke();
+
+    // Origin glow (ζ = 0)
+    ctx.beginPath();
+    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 212, 92, 0.25)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd45c';
+    ctx.fill();
+
+    // Draw trailing spiral (fading tail for crisp clarity)
+    const startIdx = Math.max(0, idx - 650);
+    for (let i = startIdx + 1; i <= idx; i++) {
+      const age = (i - startIdx) / Math.max(1, idx - startIdx);
+      const [, r0, i0] = pts[i - 1];
+      const [, r1, i1] = pts[i];
+      ctx.strokeStyle = age > 0.85
+        ? `rgba(255, 212, 92, ${(0.45 + 0.55 * age).toFixed(2)})`
+        : `rgba(111, 207, 151, ${(0.08 + 0.55 * age).toFixed(2)})`;
+      ctx.lineWidth = age > 0.85 ? 2.6 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + r0 * scale, cy - i0 * scale);
+      ctx.lineTo(cx + r1 * scale, cy - i1 * scale);
+      ctx.stroke();
+    }
+
+    // Current head dot
+    const [, cr, ci] = pts[idx];
+    const hx = cx + cr * scale, hy = cy - ci * scale;
+    const distOrigin = Math.hypot(cr, ci);
+    if (distOrigin < 0.22) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 18 * (1 - distOrigin / 0.22) + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 212, 92, 0.9)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    // Axis labels
+    ctx.fillStyle = '#71717a';
+    ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText('Re ζ', W - 44, cy - 8);
+    ctx.fillText('Im ζ', cx + 8, 18);
+    ctx.fillStyle = '#ffd45c';
+    ctx.fillText('(0, 0)', cx + 9, cy + 16);
+
+    let hits = 0;
+    ZEROS.forEach((z, i) => {
+      const hit = curT >= z;
+      if (hit) hits++;
+      if (zeroSpans[i]) zeroSpans[i].classList.toggle('hit', hit);
+    });
+    if (tLabel) tLabel.textContent = `t = ${curT.toFixed(2)} · zeros hit: ${hits}/8`;
+
+    raf = requestAnimationFrame(render);
+  }
+
+  const start = () => {
+    if (Reveal.getCurrentSlide() === slide && !raf) {
+      lastTs = 0;
+      raf = requestAnimationFrame(render);
+    }
+  };
+  Reveal.on('ready', start);
+  Reveal.on('slidechanged', start);
+})();
+
+// Slide 5: Hand-drawn Yes/No flowchart
+(() => {
+  const svg = document.querySelector('[data-flow] .flow-svg');
+  const rc = rough.svg(svg);
+  const o = seed => Kit.O(seed, { roughness: 1.2, bowing: 1.4 });
+  const g = name => svg.querySelector(`[data-g="${name}"]`);
+  g('q').appendChild(rc.polygon([[960, 90], [1360, 280], [960, 470], [560, 280]], o(23)));
+  g('yes').appendChild(rc.rectangle(170, 640, 620, 220, o(25)));
+  g('no').appendChild(rc.rectangle(1130, 640, 620, 220, o(27)));
+  const arrow = (grp, x1, y1, cx, cy, x2, y2, seed) => {
+    grp.appendChild(rc.curve([[x1, y1], [cx, cy], [x2, y2]], o(seed)));
+    const a = Math.atan2(y2 - cy, x2 - cx);
+    for (const s of [-1, 1]) {
+      const t = a + Math.PI + s * 0.45;
+      grp.appendChild(rc.line(x2, y2, x2 + 32 * Math.cos(t), y2 + 32 * Math.sin(t), o(seed + 10 + s)));
+    }
+  };
+  arrow(g('yes'), 560, 280, 430, 400, 480, 625, 31);
+  arrow(g('no'), 1360, 280, 1490, 400, 1440, 625, 41);
+})();
+
+// Slide 6: hi → 1 → model → 2 → hello
+(() => {
+  const k = Kit.sketch(document.querySelector('[data-pipe]'));
+  k.arrow(k.layer('p1'), 300, 480, 500, 480, 71);
+  k.arrow(k.layer('p2'), 610, 480, 740, 480, 81);
+  k.layer('p2').appendChild(k.rc.rectangle(760, 370, 400, 220, Kit.O(91)));
+  k.arrow(k.layer('p2'), 1180, 480, 1300, 480, 101);
+  k.arrow(k.layer('p3'), 1420, 480, 1580, 480, 111);
+})();
+
+// Slide 8: Law 1 — Dumb Zone (GSAP + Rough.js)
+(() => {
+  const slide = document.querySelector('[data-dz]');
+  const k = Kit.sketch(slide);
+  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
+  const axes = q('.dz-axes');
+  axes.appendChild(k.rc.line(240, 820, 240, 250, Kit.O(801)));
+  axes.appendChild(k.rc.line(240, 820, 1785, 820, Kit.O(802)));
+  [[240, 250, -Math.PI / 2], [1785, 820, 0]].forEach(([x, y, a], i) => {
+    for (const s of [-1, 1]) {
+      const t = a + Math.PI + s * 0.45;
+      axes.appendChild(k.rc.line(x, y, x + 26 * Math.cos(t), y + 26 * Math.sin(t), Kit.O(803 + i * 2 + s)));
+    }
+  });
+  const hatch = (sel, x, w, color, seed) => q(sel).appendChild(k.rc.rectangle(x, 262, w, 556,
+    { stroke: 'none', fill: color, fillStyle: 'hachure', hachureGap: 16, fillWeight: 2.5, roughness: 1, seed }));
+  hatch('.dz-smart', 244, 656, Kit.GREEN, 811);
+  hatch('.dz-dumb', 900, 450, Kit.YEL, 812);
+  hatch('.dz-garbage', 1350, 432, Kit.RED, 813);
+  q('.dz-thr').appendChild(k.rc.line(900, 818, 900, 268, Kit.O(814, { stroke: Kit.YEL, strokeWidth: 3, strokeLineDash: [14, 12] })));
+
+  const seg = qa('.dz-seg');
+  const [l1, l2, l3, l4] = [qa('.dz-l1'), qa('.dz-l2'), qa('.dz-l3'), qa('.dz-l4')];
+  gsap.set([q('.dz-smart'), q('.dz-dumb'), q('.dz-garbage'), q('.dz-thr'), ...l1, ...l2, ...l3, ...l4], { autoAlpha: 0 });
+  gsap.set(seg, { drawSVG: '0%' });
+  const tl = gsap.timeline({ paused: true })
+    .addLabel('s0')
+    .to(q('.dz-smart'), { autoAlpha: 0.3, duration: 0.35 })
+    .to(seg[0], { drawSVG: '100%', duration: 0.9, ease: 'power1.inOut' }, '<')
+    .to(l1, { autoAlpha: 1, duration: 0.3 })
+    .addLabel('s1')
+    .to([q('.dz-thr'), ...l2], { autoAlpha: 1, duration: 0.35 })
+    .addLabel('s2')
+    .to(q('.dz-dumb'), { autoAlpha: 0.3, duration: 0.35 })
+    .to(seg[1], { drawSVG: '100%', duration: 0.85, ease: 'power1.in' }, '<')
+    .to(l3, { autoAlpha: 1, duration: 0.3 })
+    .addLabel('s3')
+    .to(q('.dz-garbage'), { autoAlpha: 0.3, duration: 0.35 })
+    .to(seg[2], { drawSVG: '100%', duration: 0.8, ease: 'power1.out' }, '<')
+    .to(l4, { autoAlpha: 1, duration: 0.3 })
+    .addLabel('s4');
+  Kit.steps(slide, tl);
+})();
+
+// Slide 10: Law 2 — Clustering Law (GSAP + Rough.js)
+(() => {
+  const slide = document.querySelector('[data-cl]');
+  const k = Kit.sketch(slide);
+  const q = c => slide.querySelector(c);
+  const C = [[700, 400], [960, 360], [1220, 400], [700, 660], [960, 700], [1220, 660]];
+  const map = q('.cl-map');
+  C.forEach(([x, y], i) => map.appendChild(k.rc.circle(x, y, 170,
+    Kit.O(901 + i, { strokeWidth: 3, fill: Kit.MUTED, fillStyle: 'dots', hachureGap: 18, fillWeight: 3 }))));
+  map.appendChild(k.rc.rectangle(150, 380, 370, 240, Kit.O(911)));
+  const glow = (grp, idx, color, seed) => idx.forEach((i, n) => grp.appendChild(k.rc.circle(C[i][0], C[i][1], 196,
+    { stroke: 'none', fill: color, fillStyle: 'solid', roughness: 1, seed: seed + n })));
+  glow(q('.cl-hl1'), [2], 'rgba(111,207,151,0.4)', 921);
+  glow(q('.cl-hl2'), [0, 1, 2, 3, 4, 5], 'rgba(255,111,97,0.4)', 931);
+  const arrow = (grp, x1, y1, cx, cy, x2, y2, seed, color) => {
+    grp.appendChild(k.rc.curve([[x1, y1], [cx, cy], [x2, y2]], Kit.O(seed, { stroke: color, strokeWidth: 3.5 })));
+    const a = Math.atan2(y2 - cy, x2 - cx);
+    for (const s of [-1, 1]) {
+      const t = a + Math.PI + s * 0.45;
+      grp.appendChild(k.rc.line(x2, y2, x2 + 26 * Math.cos(t), y2 + 26 * Math.sin(t), Kit.O(seed + 5 + s, { stroke: color, strokeWidth: 3.5 })));
+    }
+  };
+  arrow(q('.cl-a1'), 525, 470, 900, 220, 1132, 390, 941, Kit.GREEN);
+  const a2 = q('.cl-a2');
+  [[612, 400, 570, 440], [873, 360, 720, 330], [1132, 400, 900, 250],
+   [612, 660, 570, 600], [873, 700, 720, 730], [1132, 660, 900, 820]].forEach(([x, y, cx, cy], i) =>
+    arrow(a2, 525, 500, cx, cy, x, y, 951 + i * 10, Kit.RED));
+
+  const s1 = [q('.cl-hl1'), q('.cl-a1'), q('.cl-p1'), q('.cl-o1')];
+  const s2 = [q('.cl-hl2'), q('.cl-a2'), q('.cl-p2'), q('.cl-o2')];
+  gsap.set([...s1, ...s2, q('.cl-cap')], { autoAlpha: 0 });
+  const tl = gsap.timeline({ paused: true })
+    .addLabel('s0')
+    .to(q('.cl-p1'), { autoAlpha: 1, duration: 0.25 })
+    .to([q('.cl-a1'), q('.cl-hl1')], { autoAlpha: 1, duration: 0.4 })
+    .to(q('.cl-o1'), { autoAlpha: 1, duration: 0.3 })
+    .addLabel('s1')
+    .to(s1, { autoAlpha: 0, duration: 0.2 })
+    .to(q('.cl-p2'), { autoAlpha: 1, duration: 0.25 })
+    .to([q('.cl-a2'), q('.cl-hl2')], { autoAlpha: 1, duration: 0.4 })
+    .to(q('.cl-o2'), { autoAlpha: 1, duration: 0.3 })
+    .addLabel('s2')
+    .to(q('.cl-cap'), { autoAlpha: 1, duration: 0.35 })
+    .addLabel('s3');
+  Kit.steps(slide, tl);
+})();
+
+// Slide 12: Law 3 — U-Shaped Attention (GSAP + Rough.js)
+(() => {
+  const slide = document.querySelector('[data-u]');
+  const k = Kit.sketch(slide);
+  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
+  q('.u-axis').appendChild(k.rc.line(230, 620, 230, 250, Kit.O(1001)));
+  for (let i = 0; i < 20; i++) q('.u-cells').appendChild(k.rc.rectangle(263 + i * 70, 650, 64, 80, Kit.O(1010 + i, { strokeWidth: 2.5 })));
+  [0, 1, 2, 17, 18, 19].forEach((i, n) => q('.u-glow').appendChild(k.rc.rectangle(263 + i * 70, 650, 64, 80,
+    { stroke: 'none', fill: 'rgba(255,212,92,0.45)', fillStyle: 'solid', roughness: 1, seed: 1040 + n })));
+  const curve = q('.u-curve'), glow = q('.u-glow'), dim = q('.u-dim');
+  gsap.set([glow, dim, q('.u-ylab'), q('.u-lost'), q('.u-cap'), ...qa('.u-rem')], { autoAlpha: 0 });
+  gsap.set(curve, { drawSVG: '0%' });
+  const tl = gsap.timeline({ paused: true })
+    .addLabel('s0')
+    .to(curve, { drawSVG: '100%', duration: 1.2, ease: 'power1.inOut' })
+    .to(q('.u-ylab'), { autoAlpha: 1, duration: 0.3 }, '<0.3')
+    .addLabel('s1')
+    .to([glow, dim], { autoAlpha: 1, duration: 0.4 })
+    .to([q('.u-lost'), ...qa('.u-rem')], { autoAlpha: 1, duration: 0.3 })
+    .addLabel('s2')
+    .to(q('.u-cap'), { autoAlpha: 1, duration: 0.35 })
+    .addLabel('s3');
+  Kit.steps(slide, tl);
+})();
+
+// Slide 14: 50-60% vs 40% split bar
+(() => {
+  const k = Kit.sketch(document.querySelector('[data-split]'));
+  k.layer('bar60').appendChild(k.rc.rectangle(160, 290, 920, 410, Kit.O(1101, { stroke: Kit.GREEN, fill: 'rgba(111,207,151,0.12)', fillStyle: 'solid' })));
+  k.layer('bar40').appendChild(k.rc.rectangle(1100, 290, 660, 410, Kit.O(1102, { stroke: Kit.YEL, fill: 'rgba(255,212,92,0.12)', fillStyle: 'solid' })));
+})();
+
+// Slide 15: Gemma Scope 2 Lens — Steer / Ablate / Swap
+(() => {
+  const k = Kit.sketch(document.querySelector('[data-gemma]'));
+  k.layer('box').appendChild(k.rc.rectangle(150, 360, 420, 320, Kit.O(1201, { stroke: Kit.INK })));
+  k.layer('box').appendChild(k.rc.circle(760, 520, 170, Kit.O(1202, { stroke: Kit.YEL, strokeWidth: 5 })));
+  k.arrow(k.layer('box'), 570, 520, 665, 520, 1203, { bend: 0, color: Kit.YEL });
+  const ops = k.layer('ops');
+  k.arrow(ops, 850, 480, 960, 375, 1211, { bend: 12, color: Kit.GREEN });
+  k.arrow(ops, 850, 520, 960, 520, 1212, { bend: 0, color: Kit.RED });
+  k.arrow(ops, 850, 560, 960, 665, 1213, { bend: -12, color: Kit.YEL });
+  ops.appendChild(k.rc.rectangle(975, 305, 760, 115, Kit.O(1214, { stroke: Kit.GREEN })));
+  ops.appendChild(k.rc.rectangle(975, 460, 760, 115, Kit.O(1215, { stroke: Kit.RED })));
+  ops.appendChild(k.rc.rectangle(975, 615, 760, 115, Kit.O(1216, { stroke: Kit.YEL })));
+})();
+
+// Slide 17: Advanced Weights Editing 2x2 cards
+(() => {
+  const k = Kit.sketch(document.querySelector('[data-weights]'));
+  k.layer('c1').appendChild(k.rc.rectangle(140, 235, 740, 285, Kit.O(1301, { stroke: Kit.RED })));
+  k.layer('c2').appendChild(k.rc.rectangle(1040, 235, 740, 285, Kit.O(1302, { stroke: Kit.YEL })));
+  k.layer('c3').appendChild(k.rc.rectangle(140, 565, 740, 285, Kit.O(1303, { stroke: Kit.GREEN })));
+  k.layer('c4').appendChild(k.rc.rectangle(1040, 565, 740, 285, Kit.O(1304, { stroke: Kit.RED })));
+})();
+
+// Slide 20: Experiment Tree + Pareto Frontier sketch
+(() => {
+  const k = Kit.sketch(document.querySelector('[data-pareto]'));
+  const t = k.layer('tree');
+  const nodes = [[470, 360, Kit.INK], [280, 530, Kit.RED], [470, 530, Kit.YEL], [660, 530, Kit.GREEN], [580, 690, Kit.MUTED], [740, 690, Kit.GREEN]];
+  [[0,1],[0,2],[0,3],[3,4],[3,5]].forEach(([a,b], i) => {
+    t.appendChild(k.rc.line(nodes[a][0], nodes[a][1] + 34, nodes[b][0], nodes[b][1] - 34, Kit.O(1401 + i, { stroke: nodes[b][2] })));
+  });
+  nodes.forEach(([x, y, col], i) => t.appendChild(k.rc.circle(x, y, 68, Kit.O(1420 + i, { stroke: col, fill: col, fillStyle: 'dots', hachureGap: 14 }))));
+
+  const f = k.layer('frontier');
+  f.appendChild(k.rc.line(1100, 710, 1100, 330, Kit.O(1450)));
+  f.appendChild(k.rc.line(1100, 710, 1740, 710, Kit.O(1451)));
+  f.appendChild(k.rc.curve([[1160, 620], [1290, 490], [1480, 410], [1680, 370]], Kit.O(1452, { stroke: Kit.YEL, strokeWidth: 5 })));
+  [[1160,620,Kit.INK],[1290,490,Kit.YEL],[1480,410,Kit.GREEN],[1680,370,Kit.GREEN],[1390,610,Kit.RED]].forEach(([x,y,col], i) => {
+    f.appendChild(k.rc.circle(x, y, 26, Kit.O(1460 + i, { stroke: col, fill: col, fillStyle: 'solid' })));
+  });
+})();
+
+// Slide 22: Climax Animation — Information Theory, AI Slop & Scoped RSI (4 steps via Kit.steps)
+(() => {
+  const slide = document.querySelector('[data-infotheory]');
+  const k = Kit.sketch(slide);
+  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
+
+  // s0: Rising sun + flat muted bar (0 weight)
+  const sun1 = q('.it-sun1');
+  sun1.appendChild(k.rc.line(310, 405, 690, 405, Kit.O(1501, { stroke: Kit.MUTED })));
+  sun1.appendChild(k.rc.circle(500, 355, 110, Kit.O(1502, { stroke: Kit.MUTED, fill: 'rgba(168,163,152,0.18)', fillStyle: 'solid' })));
+  q('.it-bar1').appendChild(k.rc.rectangle(330, 680, 340, 26, Kit.O(1503, { stroke: Kit.MUTED, fill: Kit.MUTED, fillStyle: 'solid' })));
+
+  // s1: Crossed-out sun + towering yellow weight bar
+  const sun2 = q('.it-sun2');
+  sun2.appendChild(k.rc.line(1220, 405, 1600, 405, Kit.O(1511, { stroke: Kit.YEL })));
+  sun2.appendChild(k.rc.circle(1410, 355, 110, Kit.O(1512, { stroke: Kit.YEL })));
+  sun2.appendChild(k.rc.line(1340, 285, 1480, 425, Kit.O(1513, { stroke: Kit.RED, strokeWidth: 7 })));
+  sun2.appendChild(k.rc.line(1480, 285, 1340, 425, Kit.O(1514, { stroke: Kit.RED, strokeWidth: 7 })));
+  q('.it-bar2').appendChild(k.rc.rectangle(1240, 665, 340, 145, Kit.O(1515, { stroke: Kit.YEL, fill: Kit.YEL, fillStyle: 'hachure', hachureGap: 10, fillWeight: 3 })));
+
+  // s2: Bell curve axes + red 80% slop hatch + RSI box
+  q('.it-axes').appendChild(k.rc.line(190, 730, 1340, 730, Kit.O(1520)));
+  q('.it-slop').appendChild(k.rc.rectangle(460, 320, 600, 408, { stroke: 'none', fill: Kit.RED, fillStyle: 'hachure', hachureGap: 14, fillWeight: 2.5, roughness: 1, seed: 1521 }));
+  const rsi = q('.it-rsi');
+  rsi.appendChild(k.rc.rectangle(1400, 305, 360, 400, Kit.O(1522, { stroke: Kit.YEL, strokeWidth: 4, strokeLineDash: [14, 12] })));
+  rsi.appendChild(k.rc.circle(1580, 435, 70, Kit.O(1523, { stroke: Kit.MUTED, strokeWidth: 3 })));
+
+  // s3: Green tail highlight
+  q('.it-tail').appendChild(k.rc.circle(1320, 460, 42, Kit.O(1530, { stroke: Kit.GREEN, fill: Kit.GREEN, fillStyle: 'solid' })));
+
+  const s0Els = [sun1, q('.it-bar1'), ...qa('.it-s0')];
+  const s1Els = [sun2, q('.it-bar2'), ...qa('.it-s1')];
+  const s2Els = [q('.it-axes'), q('.it-slop'), rsi, ...qa('.it-s2')];
+  const s3Els = [q('.it-tail'), ...qa('.it-s3')];
+  const bell = q('.it-bell'), brk = q('.it-break');
+
+  gsap.set([...s0Els, ...s1Els, ...s2Els, ...s3Els], { autoAlpha: 0 });
+  gsap.set([bell, brk], { drawSVG: '0%', autoAlpha: 1 });
+
+  const tl = gsap.timeline({ paused: true })
+    .addLabel('enter')
+    .to(s0Els, { autoAlpha: 1, duration: 0.45, stagger: 0.06 })
+    .addLabel('s0')
+    .to(s1Els, { autoAlpha: 1, duration: 0.45, stagger: 0.06 })
+    .addLabel('s1')
+    .to([...s0Els, ...s1Els], { autoAlpha: 0, duration: 0.25 })
+    .to(q('.it-axes'), { autoAlpha: 1, duration: 0.25 })
+    .to(bell, { drawSVG: '100%', duration: 1.0, ease: 'power1.inOut' }, '<')
+    .to(q('.it-slop'), { autoAlpha: 0.34, duration: 0.35 })
+    .to([rsi, ...qa('.it-s2')], { autoAlpha: 1, duration: 0.35 }, '<0.1')
+    .addLabel('s2')
+    .to(brk, { drawSVG: '100%', duration: 0.65, ease: 'power2.out' })
+    .to(s3Els, { autoAlpha: 1, duration: 0.35 }, '-=0.15')
+    .addLabel('s3');
+  Kit.steps(slide, tl);
+})();
+</script>
+</body>
+</html>
+

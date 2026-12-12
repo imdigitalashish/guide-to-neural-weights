@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weights Editing Lab · Neural Weights Talk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 rx=%223%22 fill=%22%230a0a0a%22/%3E%3Crect x=%223%22 y=%223%22 width=%224%22 height=%224%22 rx=%221%22 fill=%22%23ffd45c%22/%3E%3Crect x=%229%22 y=%223%22 width=%224%22 height=%224%22 rx=%221%22 fill=%22%236fcf97%22/%3E%3Crect x=%223%22 y=%229%22 width=%224%22 height=%224%22 rx=%221%22 fill=%22%23ff6f61%22/%3E%3Crect x=%229%22 y=%229%22 width=%224%22 height=%224%22 rx=%221%22 fill=%22%232b2f36%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div id="app" class="app-shell">
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <a id="back-to-slides" class="back-link" href="../deck/" title="Return to slide deck">
+        <span aria-hidden="true">←</span><span>Back to Slides</span>
+      </a>
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">Weights Lab</span>
+      </div>
+      <span id="model-pill" class="model-pill mono" title="Active model checkpoint">Qwen3.5-0.8B · 873M</span>
+    </div>
+
+    <nav id="preset-bar" class="preset-bar" role="tablist" aria-label="Measured weight editing experiments"></nav>
+
+    <div class="topbar-right">
+      <div class="seg" id="view-switch" role="group" aria-label="Inspector view">
+        <button type="button" data-view="matrix" class="on" aria-pressed="true">Matrix</button>
+        <button type="button" data-view="spikes" aria-pressed="false" title="Super-activation spike profile (V)">
+          Spikes <kbd>V</kbd>
+        </button>
+      </div>
+      <button type="button" id="keys-btn" class="icon-btn mono" title="Keyboard shortcuts (?)" aria-expanded="false" aria-controls="keys-popover">?</button>
+    </div>
+  </header>
+
+  <section id="brief-strip" class="brief-strip" aria-live="polite">
+    <div class="brief-main">
+      <span id="brief-key" class="brief-key mono">0</span>
+      <div class="brief-copy">
+        <h1 id="brief-title" class="brief-title">Loading verified experiments…</h1>
+        <p id="brief-sub" class="brief-sub"></p>
+      </div>
+    </div>
+    <div id="brief-badges" class="brief-badges"></div>
+  </section>
+
+  <section id="thermo-bar" class="thermo-bar" aria-label="Perplexity fever thermometer">
+    <div class="thermo-left">
+      <span class="thermo-label">Perplexity Fever</span>
+      <span id="thermo-readout" class="thermo-readout mono"></span>
+    </div>
+    <div id="thermo-track" class="thermo-track" role="list" aria-label="Measured perplexity ratios across experiments"></div>
+  </section>
+
+  <main id="workbench" class="workbench">
+    <section id="visual-pane" class="pane visual-pane" aria-label="Weight matrix and activation spike inspector">
+      <div class="pane-head">
+        <div class="pane-title-group">
+          <h2 id="viz-title" class="pane-title">L10 · mlp.down_proj</h2>
+          <span id="viz-meta" class="pane-meta mono"></span>
+        </div>
+        <div id="matrix-controls" class="matrix-controls">
+          <div id="mat-tabs" class="seg hide" role="group" aria-label="Layer matrix"></div>
+          <div class="seg" id="mode-switch" role="group" aria-label="Heatmap mode">
+            <button type="button" data-mode="edited" class="on" aria-pressed="true">Edited</button>
+            <button type="button" data-mode="diff" aria-pressed="false" title="Cycle mode (D)">Diff</button>
+            <button type="button" data-mode="original" aria-pressed="false">Original</button>
+          </div>
+          <div class="seg" id="zoom-switch" role="group" aria-label="Matrix zoom">
+            <button type="button" data-zoom="overview" class="on" aria-pressed="true">Full</button>
+            <button type="button" data-zoom="patch" aria-pressed="false" title="Inspect exact 1:1 weights (Z)">1:1 Zoom</button>
+          </div>
+          <div class="zoom-steppers" aria-label="Canvas zoom controls">
+            <button type="button" id="zoom-out" class="mini-btn mono" title="Zoom out (-)" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-in" class="mini-btn mono" title="Zoom in (+)" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-fit" class="mini-btn mono" title="Reset view (F)">Fit</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="matrix-stage" class="matrix-stage">
+        <div id="canvas-wrap" class="canvas-wrap" tabindex="0" aria-label="Interactive weight matrix heatmap">
+          <canvas id="heatmap"></canvas>
+          <div id="heatmap-empty" class="empty-overlay hide"></div>
+        </div>
+        <div id="matrix-footer" class="matrix-footer mono">
+          <span id="hover-readout" class="hover-readout">Hover or tap any cell to inspect exact coordinates &amp; weight deltas</span>
+          <span class="ramp-legend">
+            <span id="ramp-neg">−</span>
+            <canvas id="ramp-canvas" width="96" height="8" aria-hidden="true"></canvas>
+            <span id="ramp-pos">+</span>
+          </span>
+        </div>
+        <div id="layer-extra" class="layer-extra hide"></div>
+      </div>
+
+      <div id="spikes-stage" class="spikes-stage hide" aria-label="Super-activation spike profile"></div>
+    </section>
+
+    <section id="chat-pane" class="pane chat-pane" aria-label="Original versus edited dual chat comparison">
+      <div class="pane-head chat-head">
+        <div class="pane-title-group">
+          <h2 class="pane-title">Dual Chat Spotlight</h2>
+          <span id="chat-mode-tag" class="pane-meta mono">greedy · deterministic</span>
+        </div>
+        <button type="button" id="replay-btn" class="replay-btn" title="Replay verified outputs live (P)">
+          <span aria-hidden="true">▶</span><span>Replay</span><kbd>P</kbd>
+        </button>
+      </div>
+
+      <div id="prompt-bar" class="prompt-bar" role="tablist" aria-label="Verified demo prompts"></div>
+
+      <div id="chat-body" class="chat-body">
+        <div class="prompt-echo">
+          <span class="prompt-echo-tag mono">PROMPT</span>
+          <span id="active-prompt-text" class="prompt-echo-text"></span>
+        </div>
+
+        <div id="dual-cols" class="dual-cols">
+          <article class="reply-col reply-orig">
+            <header class="reply-head">
+              <span class="reply-label">Original</span>
+              <span id="orig-stats" class="reply-stats mono"></span>
+            </header>
+            <div id="orig-content" class="reply-content"></div>
+          </article>
+
+          <article id="reply-edit-col" class="reply-col reply-edit">
+            <header class="reply-head">
+              <span id="edit-label" class="reply-label">Edited</span>
+              <span id="edit-stats" class="reply-stats mono"></span>
+            </header>
+            <div id="edit-content" class="reply-content"></div>
+          </article>
+        </div>
+
+        <div id="diff-note" class="diff-note mono"></div>
+      </div>
+
+      <footer id="takeaway-bar" class="takeaway-bar">
+        <span id="takeaway-tag" class="takeaway-tag mono">TAKEAWAY</span>
+        <p id="takeaway-text" class="takeaway-text"></p>
+      </footer>
+    </section>
+  </main>
+
+  <div id="keys-popover" class="keys-popover hide" role="dialog" aria-label="Keyboard shortcuts">
+    <div class="keys-head">
+      <strong>Presenter &amp; Lab Keys</strong>
+      <button type="button" id="keys-close" class="mini-btn" aria-label="Close shortcuts">✕</button>
+    </div>
+    <dl class="keys-grid mono">
+      <dt>0 – 5</dt><dd>Switch Qwen3.5-0.8B presets</dd>
+      <dt>B</dt><dd>Toggle Qwen3-0.6B 5w collapse (141.8×)</dd>
+      <dt>← / →</dt><dd>Step previous / next preset</dd>
+      <dt>D</dt><dd>Cycle Edited → Diff → Original</dd>
+      <dt>V</dt><dd>Toggle Super-Activation Spikes chart</dd>
+      <dt>Z</dt><dd>Toggle Full Layer ↔ 1:1 Exact Zoom</dd>
+      <dt>P</dt><dd>Replay active prompt side-by-side</dd>
+      <dt>F</dt><dd>Fit / reset heatmap viewport</dd>
+    </dl>
+    <p class="keys-credit">Measured locally offline · Base explorer by Lyra C</p>
+  </div>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

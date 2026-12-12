@@ -1,0 +1,1878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zero-Data Weight Compiler · 97-Weight Inspector</title>
+<style>
+:root {
+  --bg: #000000;
+  --surf: #07090a;
+  --panel: #0a0d10;
+  --zero: #101316;
+  --raise: rgba(255, 255, 255, 0.08);
+  --ink: #d8dee6;
+  --bright: #f5f7fa;
+  --dim: #9ba3ae;
+  --faint: #67707b;
+  --line: #282c32;
+  --line-hi: #424952;
+  --up: #ffb547;
+  --down: #ff4f9a;
+  --link: #38c8ff;
+  --sel: #ffffff;
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 22px/1.3 var(--font);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+button, select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+button:focus-visible, select:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); }
+.faint { color: var(--faint); }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.link { color: var(--link); }
+
+/* ---------- Top instrument bar (62px) ---------- */
+header {
+  height: 62px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: var(--surf);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.brand-title {
+  font: 700 23px/1 var(--mono);
+  letter-spacing: 0.03em;
+  color: var(--bright);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.seg {
+  display: inline-flex;
+  background: #0d1013;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.seg button {
+  padding: 6px 11px;
+  border-radius: 3px;
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+  transition: background 120ms, color 120ms;
+}
+.seg button:hover { color: var(--bright); }
+.seg button.on {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--sel);
+}
+
+.run-select {
+  background: #0d1013;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font: 600 22px/1 var(--mono);
+  color: var(--bright);
+  width: 176px;
+  flex-shrink: 0;
+}
+
+.spacer { flex: 1; min-width: 4px; }
+
+.ramp-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#ramp-canvas {
+  width: 68px;
+  height: 16px;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+.tool-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  background: #0c0f12;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tool-btn:hover { color: var(--bright); border-color: var(--line-hi); }
+.tool-btn.on { color: var(--sel); border-color: var(--link); background: rgba(56, 200, 255, 0.14); }
+
+.stamp {
+  font: 700 22px/1 var(--mono);
+  letter-spacing: 0.04em;
+  padding: 7px 11px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 181, 71, 0.65);
+  color: var(--up);
+  background: rgba(255, 181, 71, 0.11);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.stamp.cited {
+  border-color: rgba(56, 200, 255, 0.65);
+  color: var(--link);
+  background: rgba(56, 200, 255, 0.11);
+}
+
+/* ---------- Main 3-column 1920px stage grid (972px tall) ---------- */
+main {
+  height: 972px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 460px 876px 580px;
+  gap: 2px;
+  background: var(--line);
+}
+.col {
+  background: var(--bg);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.pane-head {
+  height: 42px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--surf);
+  border-bottom: 1px solid var(--line);
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.pane-head .title {
+  color: var(--bright);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pane-head .right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Left column: Task Card + Layered Glowing Network ---------- */
+#task-card {
+  flex-shrink: 0;
+  padding: 12px 14px 12px;
+  background: var(--surf);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.task-goal {
+  font: 600 23px/1.25 var(--font);
+  color: var(--bright);
+}
+.task-meta {
+  font: 500 22px/1.2 var(--mono);
+  color: var(--dim);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#graph-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000000;
+}
+#net-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#graph-overlay {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.legend-dots { display: flex; gap: 16px; align-items: center; white-space: nowrap; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+/* ---------- Center column: Side-by-Side Zoomable Heatmaps + Unified Inspector ---------- */
+#matrices-wrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--line);
+}
+.mat-pane {
+  background: #000000;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.mat-subhead {
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  background: #06080a;
+  border-bottom: 1px solid #202428;
+  font: 600 22px/1 var(--mono);
+  white-space: nowrap;
+}
+.mat-subhead .mtitle { color: var(--bright); font-weight: 700; }
+.mat-subhead .mstat { color: var(--dim); }
+.mat-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  cursor: crosshair;
+  overflow: hidden;
+}
+.mat-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Unified Weight & Neuron Inspector */
+#inspector {
+  flex-shrink: 0;
+  height: 368px;
+  background: var(--surf);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  gap: 10px;
+}
+.insp-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.insp-coord {
+  font: 700 25px/1 var(--mono);
+  color: var(--sel);
+}
+.insp-badge {
+  font: 700 22px/1 var(--mono);
+  padding: 4px 9px;
+  border-radius: 3px;
+  background: var(--raise);
+  color: var(--dim);
+}
+.insp-badge.nz { color: var(--up); background: rgba(255, 181, 71, 0.15); }
+.insp-badge.neg { color: var(--down); background: rgba(255, 79, 154, 0.15); }
+.insp-badge.zero { color: #8c96a0; background: var(--zero); border: 1px solid #283038; }
+.insp-nums {
+  margin-left: auto;
+  display: flex;
+  gap: 16px;
+  font: 600 22px/1 var(--mono);
+}
+.insp-nums .kv { display: flex; gap: 6px; align-items: baseline; }
+.insp-nums .k { color: var(--dim); }
+.insp-nums .v { color: var(--bright); font-weight: 700; }
+
+.insp-reading {
+  background: #040607;
+  border: 1px solid #22272c;
+  border-radius: 4px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 124px;
+  justify-content: center;
+}
+.insp-eq {
+  font: 600 22px/1.25 var(--mono);
+  color: var(--bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.insp-plain {
+  font: 500 23px/1.3 var(--font);
+  color: #dce3ec;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.neuron-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.n-pill {
+  padding: 8px 10px;
+  background: #0c0f12;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 100ms, background 100ms;
+}
+.n-pill:hover { border-color: var(--line-hi); background: #141920; }
+.n-pill.sel { border-color: var(--sel); background: rgba(255, 255, 255, 0.12); }
+.n-pill .nh {
+  display: flex;
+  justify-content: space-between;
+  font: 700 22px/1 var(--mono);
+  color: var(--bright);
+}
+.n-pill .nf {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.n-pill .nf .flab { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Right column: Clicker-Revealed Scoreboard + Contamination Audit ---------- */
+#scoreboard {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.branch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.branch-row {
+  position: relative;
+  height: 112px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 14px;
+  background: #07090b;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 140ms, background 140ms, opacity 160ms;
+}
+.branch-row.clickable { cursor: pointer; }
+.branch-row.clickable:hover { border-color: var(--line-hi); background: #0e1318; }
+.branch-row.active { border-color: var(--sel); background: rgba(255, 255, 255, 0.08); }
+.branch-row.locked {
+  border-style: dashed;
+  border-color: #2a3036;
+  background: #030405;
+  opacity: 0.65;
+  cursor: pointer;
+  justify-content: center;
+}
+.branch-row.locked:hover { opacity: 0.88; border-color: #444d56; }
+
+.br-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+.br-idx {
+  font: 700 22px/1 var(--mono);
+  color: var(--faint);
+  margin-right: 8px;
+}
+.br-name {
+  font: 700 23px/1 var(--font);
+  color: var(--bright);
+}
+.br-tag {
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+}
+.br-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+.m-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.m-lab { font: 600 22px/1 var(--mono); color: var(--dim); }
+.m-val { font: 700 30px/1 var(--mono); color: var(--bright); }
+.m-sub { font: 500 22px/1 var(--mono); color: var(--dim); }
+
+.br-note {
+  font: 500 22px/1 var(--mono);
+  color: var(--dim);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid #181c20;
+  white-space: nowrap;
+}
+
+.branch-row.shuf .m-val { color: var(--down); }
+.branch-row.claude .m-val { color: var(--up); }
+.branch-row.gemini .m-val { color: var(--link); }
+.branch-row.trained .m-val { color: var(--bright); }
+.branch-row.rule .m-val { color: #c4ced8; }
+
+.locked-mask {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+
+/* Contamination & Clean SI-Unit Audit Box (always on screen, >=22px) */
+#caveat-box {
+  margin-top: auto;
+  border: 1px solid #4a3518;
+  background: #0c0905;
+  border-radius: 4px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 700 22px/1 var(--mono);
+  letter-spacing: 0.03em;
+  color: var(--up);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cav-body {
+  font: 500 22px/1.26 var(--font);
+  color: #dfd9cf;
+}
+.cav-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 600 22px/1.25 var(--mono);
+}
+.cav-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--dim);
+  padding: 4px 4px 6px 0;
+  border-bottom: 1px solid #30271b;
+  white-space: nowrap;
+}
+.cav-table td {
+  padding: 5px 4px 5px 0;
+  color: var(--ink);
+  border-bottom: 1px solid #1b1610;
+  white-space: nowrap;
+}
+.cav-table td.num, .cav-table th.num { text-align: right; }
+.cav-table tr.hi td { color: var(--up); font-weight: 700; }
+
+/* ---------- Bottom status bar (46px, >=22px) ---------- */
+footer {
+  height: 46px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--surf);
+  border-top: 1px solid var(--line);
+  font: 600 22px/1 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+}
+.keys { display: flex; gap: 16px; align-items: center; flex-wrap: nowrap; }
+.kbd {
+  display: inline-block;
+  padding: 3px 7px;
+  border: 1px solid var(--line-hi);
+  border-radius: 3px;
+  background: #101316;
+  color: var(--bright);
+  font: 700 22px/1 var(--mono);
+  margin-right: 6px;
+}
+
+/* ---------- Modal Overlays inside #stage (T = Task Card, C = CITED Context) ---------- */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  padding: 36px;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+  width: 1720px;
+  max-height: 940px;
+  background: #080a0c;
+  border: 1px solid var(--line-hi);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.85);
+}
+.modal-head {
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: #0c0f12;
+  border-bottom: 1px solid var(--line);
+  font: 700 23px/1 var(--mono);
+  color: var(--bright);
+}
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  display: grid;
+  gap: 20px;
+}
+.modal-body.two-col { grid-template-columns: 1fr 1fr; }
+.prompt-pre {
+  margin: 0;
+  padding: 16px;
+  background: #030405;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: 500 22px/1.38 var(--mono);
+  color: #d6dde6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cite-card {
+  border: 1px solid var(--line);
+  background: #040608;
+  border-radius: 4px;
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cite-card h3 {
+  margin: 0;
+  font: 700 26px/1.2 var(--font);
+  color: var(--bright);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cite-card p { margin: 0; color: var(--ink); font: 500 22px/1.38 var(--font); }
+.cite-stat {
+  font: 700 24px/1.2 var(--mono);
+  color: var(--link);
+}
+</style>
+</head>
+<body>
+
+<div id="stage">
+<header>
+  <span class="brand-title">ZERO-DATA WEIGHTS</span>
+
+  <div class="seg" id="family-seg" role="tablist" aria-label="Active network">
+    <button data-fam="claude" class="on">Claude</button>
+    <button data-fam="gemini">Gemini</button>
+    <button data-fam="trained">Trained</button>
+  </div>
+
+  <select id="run-select" class="run-select" aria-label="Select run or seed"></select>
+
+  <div class="seg" id="scale-seg" title="Color scaling for W1 heatmap">
+    <button data-scale="impact" class="on">×σ</button>
+    <button data-scale="raw">Raw</button>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="ramp-box" title="Diverging weight palette (exact zero is empty)">
+    <span class="down">−</span>
+    <canvas id="ramp-canvas" width="68" height="16"></canvas>
+    <span class="up">+</span>
+  </div>
+
+  <button class="tool-btn" id="btn-zoom-out" title="Zoom out heatmaps (−)">−</button>
+  <button class="tool-btn" id="btn-fit" title="Reset zoom (0)">Fit</button>
+  <button class="tool-btn" id="btn-zoom-in" title="Zoom into pinned weight (+)">+</button>
+  <button class="tool-btn" id="btn-task" title="Show verbatim zero-data prompt (T)">Card</button>
+  <button class="tool-btn" id="btn-cited" title="Show BioWSP & Turing context (C)">Cited</button>
+  <span class="stamp">MEASURED · n=177</span>
+</header>
+
+<main>
+  <!-- LEFT COLUMN (460px): Task Card + Layered Glowing 10->8->1 Network Graph -->
+  <section class="col">
+    <div class="pane-head">
+      <span class="title">Task Card</span>
+      <div class="right"><span class="up">0 DATA ROWS</span></div>
+    </div>
+
+    <div id="task-card">
+      <div class="task-goal">Predict high vs low 1-yr diabetes (&gt;141)</div>
+      <div class="task-meta">
+        <span>10 raw labs → 10→8→1</span>
+        <span class="link">97 wts</span>
+      </div>
+    </div>
+
+    <div class="pane-head">
+      <span class="title">Wiring</span>
+      <div class="right"><span id="graph-nz"></span></div>
+    </div>
+
+    <div id="graph-wrap">
+      <canvas id="net-canvas"></canvas>
+      <div id="graph-overlay">
+        <div class="legend-dots">
+          <span><i class="dot" style="background:var(--up)"></i>+risk</span>
+          <span><i class="dot" style="background:var(--down)"></i>−prot</span>
+          <span><i class="dot" style="background:#384048"></i>0 off</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CENTER COLUMN (876px): Side-by-Side Zoomable Weight Matrices + Unified Inspector -->
+  <section class="col">
+    <div class="pane-head">
+      <span class="title">97-Weight Matrices</span>
+      <span class="dim">LLM vs Trained</span>
+      <div class="right">
+        <span class="mono" id="zoom-readout">1.0×</span>
+      </div>
+    </div>
+
+    <div id="matrices-wrap">
+      <div class="mat-pane">
+        <div class="mat-subhead">
+          <span class="mtitle" id="left-mat-title">CLAUDE #3</span>
+          <span class="mstat" id="left-mat-stat"></span>
+        </div>
+        <div class="mat-stage" id="stage-left"><canvas id="canvas-left"></canvas></div>
+      </div>
+
+      <div class="mat-pane">
+        <div class="mat-subhead">
+          <span class="mtitle" id="right-mat-title">TRAINED s0</span>
+          <span class="mstat" id="right-mat-stat"></span>
+        </div>
+        <div class="mat-stage" id="stage-right"><canvas id="canvas-right"></canvas></div>
+      </div>
+    </div>
+
+    <div id="inspector">
+      <div class="insp-top">
+        <span class="insp-coord" id="insp-coord">W1[h6, lnTG]</span>
+        <span class="insp-badge nz" id="insp-badge">+ WEIGHT</span>
+        <div class="insp-nums">
+          <div class="kv"><span class="k" id="insp-left-k">LLM</span><span class="v" id="insp-left-v">+2.000</span></div>
+          <div class="kv"><span class="k">TRN</span><span class="v" id="insp-right-v">+0.000</span></div>
+        </div>
+      </div>
+
+      <div class="insp-reading">
+        <div class="insp-eq" id="insp-eq"></div>
+        <div class="insp-plain" id="insp-plain"></div>
+      </div>
+
+      <div class="neuron-strip" id="neuron-strip"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT COLUMN (580px): Clicker-Revealed Scoreboard (NO bar charts!) + On-Screen Contamination Audit -->
+  <section class="col">
+    <div class="pane-head">
+      <span class="title">Hidden Test</span>
+      <span class="mono" id="step-readout">0/5</span>
+      <div class="right">
+        <button class="tool-btn" id="btn-prev" style="padding:3px 9px" title="Previous branch (←)">←</button>
+        <button class="tool-btn" id="btn-next" style="padding:3px 10px;color:var(--sel);border-color:var(--line-hi)" title="Reveal next branch (→)">→</button>
+        <button class="tool-btn" id="btn-all" style="padding:3px 9px" title="Reveal all (A)">All</button>
+      </div>
+    </div>
+
+    <div id="scoreboard">
+      <div class="branch-list" id="branch-list"></div>
+
+      <div id="caveat-box">
+        <div class="cav-head">
+          <span>Contamination Audit</span>
+          <span class="dim">Efron 2004</span>
+        </div>
+        <div class="cav-body" id="cav-summary"></div>
+        <table class="cav-table">
+          <thead>
+            <tr>
+              <th>7-feat SI (x0..x6)</th>
+              <th class="num">Acc</th>
+              <th class="num">AUROC</th>
+            </tr>
+          </thead>
+          <tbody id="cav-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div id="foot-status">offline · <span style="color:var(--bright)">python demo/run.py</span></div>
+  <div class="keys">
+    <span><span class="kbd">→</span>reveal</span>
+    <span><span class="kbd">1-3</span>model</span>
+    <span><span class="kbd">±</span>zoom</span>
+    <span><span class="kbd">S</span>scale</span>
+    <span><span class="kbd">T</span>card</span>
+    <span><span class="kbd">C</span>cited</span>
+    <span><span class="kbd">F</span>full</span>
+  </div>
+</footer>
+
+<!-- Modal: Verbatim Task Card -->
+<div class="modal-backdrop" id="modal-task">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>VERBATIM ZERO-DATA PROMPTS (0 TRAINING ROWS)</span>
+      <button class="tool-btn" data-close="modal-task">Close [Esc]</button>
+    </div>
+    <div class="modal-body two-col">
+      <div>
+        <div class="mono dim" style="margin-bottom:8px">MAIN 10-FEATURE CARD · writer_prompt.txt</div>
+        <pre class="prompt-pre" id="prompt-main"></pre>
+      </div>
+      <div>
+        <div class="mono dim" style="margin-bottom:8px">CLEAN 7-FEATURE SI CARD · clean_writer_prompt.txt</div>
+        <pre class="prompt-pre" id="prompt-clean"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: CITED Research Context -->
+<div class="modal-backdrop" id="modal-cited">
+  <div class="modal-card" style="width:1460px">
+    <div class="modal-head">
+      <span>LITERATURE CONTEXT · SEPARATE FROM LIVE DEMO</span>
+      <div style="display:flex;gap:12px;align-items:center">
+        <span class="stamp cited">CITED</span>
+        <button class="tool-btn" data-close="modal-cited">Close [Esc]</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="cite-card">
+        <h3><span>BioWSP — Weight Space Programming (Dec 2026)</span><span class="stamp cited">CITED · 2612.10537</span></h3>
+        <div class="cite-stat">45 / 49 tabular tasks beaten · $0.84 mean cost · zero training rows</div>
+        <p>Frontier LLMs directly synthesize executable neural-network weights from a plain-text schema and domain description, with no gradient descent or training data.</p>
+      </div>
+      <div class="cite-card">
+        <h3><span>Turing — Hand-Compiled Neural Weights (Nov 2026)</span><span class="stamp cited">CITED</span></h3>
+        <div class="cite-stat">49,189 / 49,189 weights compiled on symbolic tasks · 49.6% vs 96.7% on MNIST</div>
+        <p>Defines the boundary of zero-data weight writing: structural and clinical tasks compile into sparse, readable weights, while raw pixel perception still needs training data.</p>
+      </div>
+      <div class="cite-card" style="border-color:rgba(255,181,71,0.55)">
+        <h3><span>This Stage Demo — Hidden Diabetes Split (n = 177)</span><span class="stamp">MEASURED</span></h3>
+        <div class="cite-stat" style="color:var(--up)">Claude 79.0% / .892 · Gemini 80.2% / .885 · Trained 78.1% / .882 · Rule 75.7% / .833 · Shuf 49.1% / .617</div>
+        <p>Every score on the main stage is measured offline from saved JSON weights. On the contamination-resistant 7-feature SI check, zero-recall Claude runs still reach 0.849 AUROC (beating the 0.833 rule).</p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const DATA = {"features":[{"index":0,"name":"age","short":"age","unit":"yr","desc":"Patient age in years","train_std":12.9554,"train_mean":48.69},{"index":1,"name":"sex","short":"sex","unit":"code","desc":"Binary sex indicator (coding 1 vs 2 unspecified in task card)","train_std":0.4984,"train_mean":1.46},{"index":2,"name":"bmi","short":"bmi","unit":"kg/m^2","desc":"Body mass index (kg/m^2) \u2014 primary adiposity / insulin-resistance signal","train_std":4.4416,"train_mean":26.61},{"index":3,"name":"bp","short":"bp","unit":"mmHg","desc":"Mean arterial blood pressure (mmHg) \u2014 vascular / hemodynamic load","train_std":13.9464,"train_mean":94.79},{"index":4,"name":"tc","short":"tc","unit":"mg/dL","desc":"Total serum cholesterol (mg/dL)","train_std":34.9854,"train_mean":189.97},{"index":5,"name":"ldl","short":"ldl","unit":"mg/dL","desc":"Low-density lipoprotein cholesterol (mg/dL)","train_std":30.5576,"train_mean":115.53},{"index":6,"name":"hdl","short":"hdl","unit":"mg/dL","desc":"High-density lipoprotein cholesterol (mg/dL) \u2014 protective lipid reserve","train_std":13.1225,"train_mean":50.06},{"index":7,"name":"tc_hdl_ratio","short":"tc/h","unit":"ratio","desc":"Total / HDL cholesterol ratio \u2014 atherogenic dyslipidemia index","train_std":1.2939,"train_mean":4.07},{"index":8,"name":"log_tg","short":"lnTG","unit":"ln(mg/dL)","desc":"Natural log of serum triglycerides \u2014 strong insulin-resistance marker","train_std":0.5237,"train_mean":4.66},{"index":9,"name":"glucose","short":"glu","unit":"mg/dL","desc":"Fasting blood glucose (mg/dL) \u2014 baseline glycemic burden","train_std":11.3372,"train_mean":91.72}],"results":{"task":"1-year diabetes progression (high vs low, raw clinical units)","architecture":"10->8->1 ReLU MLP (97 weights)","n_train":265,"n_test":177,"test_pos_count":86,"test_pos_rate":0.4858757062146893,"train_median_threshold":141.0,"n_shuffles_per_attempt":200,"summary":{"claude":{"n_runs":5,"acc_mean":0.7898305084745763,"acc_min":0.7853107344632768,"acc_max":0.7966101694915254,"auc_mean":0.8920010222335805,"auc_min":0.8885765397393305,"auc_max":0.8947099412215691,"w1_nonzero_min":8,"w1_nonzero_max":9,"w1_total":80,"shuffled_acc_mean":0.4904124293785312,"shuffled_acc_min":0.48658192090395486,"shuffled_acc_max":0.5013841807909606,"shuffled_auc_mean":0.6216112317914644,"shuffled_auc_min":0.5544933554817275,"shuffled_auc_max":0.6616723102478916,"no_sex_acc_mean":0.7706214689265536,"no_sex_auc_mean":0.8855353948377205,"no_sex_auc_min":0.8833375926399183,"no_sex_auc_max":0.8879376437515973,"sex_all_zero":false},"gemini":{"n_runs":5,"acc_mean":0.8022598870056499,"acc_min":0.8022598870056498,"acc_max":0.8022598870056498,"auc_mean":0.8847942754919499,"auc_min":0.8837209302325582,"auc_max":0.8865320725785841,"w1_nonzero_min":12,"w1_nonzero_max":31,"w1_total":80,"shuffled_acc_mean":0.4917514124293786,"shuffled_acc_min":0.4878248587570622,"shuffled_acc_max":0.4958757062146893,"shuffled_auc_mean":0.6125410810120112,"shuffled_auc_min":0.5797086634295936,"shuffled_auc_max":0.6350076667518528,"no_sex_acc_mean":0.8022598870056499,"no_sex_auc_mean":0.8847942754919499,"no_sex_auc_min":0.8837209302325582,"no_sex_auc_max":0.8865320725785841,"sex_all_zero":true},"shuffled_combined":{"n_total":2000,"acc_mean":0.4910819209039549,"acc_min":0.48658192090395486,"acc_max":0.5013841807909606,"auc_mean":0.6170761564017377,"auc_min":0.5544933554817275,"auc_max":0.6616723102478916},"trained_mlp":{"alpha":0.3,"acc_mean":0.7807909604519774,"acc_min":0.768361581920904,"acc_max":0.7853107344632768,"auc_mean":0.8816509072323025,"auc_min":0.8600817786864299,"auc_max":0.8952210580117557,"w1_nonzero":80},"expert_rule":{"accuracy":0.7570621468926554,"auroc":0.8328009200102223,"pos_rate":0.5480225988700564}},"claude_attempts":[{"name":"llm_attempt_1","family":"claude","attempt":1,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":9,"w1_total":80,"accuracy":0.7853107344632768,"auroc":0.8935599284436494,"pos_rate":0.4971751412429379,"shuffled_acc_mean":0.49016949152542383,"shuffled_acc_std":0.02535609333564117,"shuffled_auc_mean":0.6513953488372093,"shuffled_auc_std":0.11630398633016475,"no_sex_acc":0.7401129943502824,"no_sex_auroc":0.8860209557883977,"sex_max_abs":1.0},{"name":"llm_attempt_2","family":"claude","attempt":2,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":9,"w1_total":80,"accuracy":0.7909604519774012,"auroc":0.8933043700485562,"pos_rate":0.4689265536723164,"shuffled_acc_mean":0.487175141242938,"shuffled_acc_std":0.012941553266559448,"shuffled_auc_mean":0.6616723102478916,"shuffled_auc_std":0.10649151019519788,"no_sex_acc":0.751412429378531,"no_sex_auroc":0.8861487349859443,"sex_max_abs":1.0},{"name":"llm_attempt_3","family":"claude","attempt":3,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":9,"w1_total":80,"accuracy":0.7909604519774012,"auroc":0.8947099412215691,"pos_rate":0.5028248587570622,"shuffled_acc_mean":0.5013841807909606,"shuffled_acc_std":0.033770935380570404,"shuffled_auc_mean":0.5544933554817275,"shuffled_auc_std":0.15768914366162362,"no_sex_acc":0.7909604519774012,"no_sex_auroc":0.8879376437515973,"sex_max_abs":1.0},{"name":"llm_attempt_4","family":"claude","attempt":4,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":9,"w1_total":80,"accuracy":0.7853107344632768,"auroc":0.8885765397393305,"pos_rate":0.4745762711864407,"shuffled_acc_mean":0.4867514124293787,"shuffled_acc_std":0.011959499200125987,"shuffled_auc_mean":0.6357475083056479,"shuffled_auc_std":0.11081595971249836,"no_sex_acc":0.807909604519774,"no_sex_auroc":0.8842320470227448,"sex_max_abs":1.0},{"name":"llm_attempt_5","family":"claude","attempt":5,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":8,"w1_total":80,"accuracy":0.7966101694915254,"auroc":0.8898543317147969,"pos_rate":0.4971751412429379,"shuffled_acc_mean":0.48658192090395486,"shuffled_acc_std":0.013987330281635086,"shuffled_auc_mean":0.6047476360848454,"shuffled_auc_std":0.1449094100842753,"no_sex_acc":0.7627118644067796,"no_sex_auroc":0.8833375926399183,"sex_max_abs":1.0}],"gemini_attempts":[{"name":"gemini_attempt_1","family":"gemini","attempt":1,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":12,"w1_total":80,"accuracy":0.8022598870056498,"auroc":0.8846153846153847,"pos_rate":0.5141242937853108,"shuffled_acc_mean":0.4944350282485877,"shuffled_acc_std":0.026275605606084218,"shuffled_auc_mean":0.6174916943521594,"shuffled_auc_std":0.14575533510626826,"no_sex_acc":0.8022598870056498,"no_sex_auroc":0.8846153846153847,"sex_max_abs":0.0},{"name":"gemini_attempt_2","family":"gemini","attempt":2,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":17,"w1_total":80,"accuracy":0.8022598870056498,"auroc":0.8838487094301049,"pos_rate":0.5141242937853108,"shuffled_acc_mean":0.4958757062146893,"shuffled_acc_std":0.03730401134388623,"shuffled_auc_mean":0.5797086634295936,"shuffled_auc_std":0.15015120020348488,"no_sex_acc":0.8022598870056498,"no_sex_auroc":0.8838487094301049,"sex_max_abs":0.0},{"name":"gemini_attempt_3","family":"gemini","attempt":3,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":19,"w1_total":80,"accuracy":0.8022598870056498,"auroc":0.8852542806031178,"pos_rate":0.5141242937853108,"shuffled_acc_mean":0.4880225988700566,"shuffled_acc_std":0.01602529202103784,"shuffled_auc_mean":0.6341563378481984,"shuffled_auc_std":0.10484596821912402,"no_sex_acc":0.8022598870056498,"no_sex_auroc":0.8852542806031178,"sex_max_abs":0.0},{"name":"gemini_attempt_4","family":"gemini","attempt":4,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":22,"w1_total":80,"accuracy":0.8022598870056498,"auroc":0.8837209302325582,"pos_rate":0.5028248587570622,"shuffled_acc_mean":0.4925988700564972,"shuffled_acc_std":0.028346665895558634,"shuffled_auc_mean":0.5963410426782519,"shuffled_auc_std":0.1363471047667776,"no_sex_acc":0.8022598870056498,"no_sex_auroc":0.8837209302325582,"sex_max_abs":0.0},{"name":"gemini_attempt_5","family":"gemini","attempt":5,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":31,"w1_total":80,"accuracy":0.8022598870056498,"auroc":0.8865320725785841,"pos_rate":0.5254237288135594,"shuffled_acc_mean":0.4878248587570622,"shuffled_acc_std":0.011723640314325092,"shuffled_auc_mean":0.6350076667518528,"shuffled_auc_std":0.10810999465653812,"no_sex_acc":0.8022598870056498,"no_sex_auroc":0.8865320725785841,"sex_max_abs":0.0}],"trained_seeds":[{"seed":0,"w1_nonzero":80,"accuracy":0.768361581920904,"auroc":0.8600817786864299},{"seed":1,"w1_nonzero":80,"accuracy":0.7853107344632768,"auroc":0.8952210580117557},{"seed":2,"w1_nonzero":80,"accuracy":0.7853107344632768,"auroc":0.8760541783797599},{"seed":3,"w1_nonzero":80,"accuracy":0.7853107344632768,"auroc":0.8881932021466904},{"seed":4,"w1_nonzero":80,"accuracy":0.7796610169491526,"auroc":0.8887043189368772}],"featured_claude":{"attempt":3,"w1_nonzero":9,"b2":-3.03,"neurons":[{"neuron":0,"active_inputs":[["bmi","kg/m^2",1.0]],"bias":-17.0,"out_weight":0.112,"direction":"risk (+)","threshold_desc":"fires when bmi > 17.0 kg/m^2","note":"Linear BMI effect (BMI - 17): higher adiposity increases progression","fire_pct":100.0},{"neuron":1,"active_inputs":[["log_tg","ln(mg/dL)",1.0]],"bias":-3.0,"out_weight":1.0,"direction":"risk (+)","threshold_desc":"fires when log_tg > 3.00 (TG > 20 mg/dL)","note":"Linear log-triglyceride effect (ln TG - 3.0): strongest metabolic risk marker","fire_pct":100.0},{"neuron":2,"active_inputs":[["bp","mmHg",1.0]],"bias":-60.0,"out_weight":0.02,"direction":"risk (+)","threshold_desc":"fires when bp > 60.0 mmHg","note":"Linear mean arterial pressure effect (MAP - 60): hypertension adds risk","fire_pct":100.0},{"neuron":3,"active_inputs":[["hdl","mg/dL",1.0]],"bias":-20.0,"out_weight":-0.012,"direction":"protective (-)","threshold_desc":"fires when hdl > 20.0 mg/dL","note":"Linear HDL effect (HDL - 20): higher HDL is protective (negative output weight)","fire_pct":100.0},{"neuron":4,"active_inputs":[["sex","code",1.0]],"bias":-1.0,"out_weight":-0.4,"direction":"protective (-)","threshold_desc":"fires when sex > 1.0 code","note":"Sex code indicator (sex - 1): code 2 is associated with lower progression in this cohort","fire_pct":48.0225988700565},{"neuron":5,"active_inputs":[["glucose","mg/dL",1.0]],"bias":-60.0,"out_weight":0.006,"direction":"risk (+)","threshold_desc":"fires when glucose > 60.0 mg/dL","note":"Linear fasting glucose effect (glucose - 60): small positive risk contribution","fire_pct":98.87005649717514},{"neuron":6,"active_inputs":[["bmi","kg/m^2",0.25],["log_tg","ln(mg/dL)",2.0]],"bias":-16.15,"out_weight":0.15,"direction":"risk (+)","threshold_desc":"","note":"Interaction gate: fires only when BMI and log-triglycerides are jointly above average, adding extra risk","fire_pct":40.67796610169492},{"neuron":7,"active_inputs":[["tc_hdl_ratio","ratio",1.0]],"bias":-1.5,"out_weight":0.05,"direction":"risk (+)","threshold_desc":"fires when tc_hdl_ratio > 1.5 ratio","note":"Linear TC/HDL ratio effect (ratio - 1.5): atherogenic lipid profile adds slight risk","fire_pct":100.0}]},"featured_gemini":{"attempt":1,"w1_nonzero":12,"b2":-8.8,"neurons":[{"neuron":0,"active_inputs":[["bmi","kg/m^2",0.25]],"bias":-3.5,"out_weight":1.0,"direction":"risk (+)","threshold_desc":"fires when bmi > 14.0 kg/m^2","note":"Adiposity and peripheral insulin resistance burden driven by BMI across the full physiological range","fire_pct":100.0},{"neuron":1,"active_inputs":[["log_tg","ln(mg/dL)",2.0]],"bias":-6.0,"out_weight":1.0,"direction":"risk (+)","threshold_desc":"fires when log_tg > 3.00 (TG > 20 mg/dL)","note":"Hepatic insulin resistance and lipotoxicity driven by log serum triglycerides","fire_pct":100.0},{"neuron":2,"active_inputs":[["bp","mmHg",0.05]],"bias":-2.5,"out_weight":0.9,"direction":"risk (+)","threshold_desc":"fires when bp > 50.0 mmHg","note":"Hemodynamic and microvascular pressure load driven by mean arterial blood pressure","fire_pct":100.0},{"neuron":3,"active_inputs":[["hdl","mg/dL",0.04]],"bias":-0.5,"out_weight":-0.9,"direction":"protective (-)","threshold_desc":"fires when hdl > 12.5 mg/dL","note":"Protective HDL cholesterol reserve that lowers progression risk via a negative output weight","fire_pct":100.0},{"neuron":4,"active_inputs":[["glucose","mg/dL",0.04]],"bias":-1.5,"out_weight":0.6,"direction":"risk (+)","threshold_desc":"fires when glucose > 37.5 mg/dL","note":"Baseline glycemic burden and glucotoxicity driven by fasting plasma glucose","fire_pct":100.0},{"neuron":5,"active_inputs":[["tc_hdl_ratio","ratio",0.2]],"bias":-0.2,"out_weight":0.7,"direction":"risk (+)","threshold_desc":"fires when tc_hdl_ratio > 1.0 ratio","note":"Atherogenic dyslipidemia burden captured by the total-to-HDL cholesterol ratio","fire_pct":100.0},{"neuron":6,"active_inputs":[["age","yr",0.01]],"bias":-0.1,"out_weight":0.45,"direction":"risk (+)","threshold_desc":"fires when age > 10.0 yr","note":"Mild age-related decline in beta-cell reserve and vascular resilience","fire_pct":100.0},{"neuron":7,"active_inputs":[["bmi","kg/m^2",0.08],["bp","mmHg",0.02],["hdl","mg/dL",-0.02],["log_tg","ln(mg/dL)",0.6],["glucose","mg/dL",0.02]],"bias":-8.02,"out_weight":0.45,"direction":"risk (+)","threshold_desc":"","note":"Nonlinear metabolic syndrome synergy firing when high BMI, BP, triglycerides, glucose, and low HDL cluster above clinical thresholds","fire_pct":35.59322033898305}]},"clean_variant":{"architecture":"7->8->1 ReLU MLP (73 weights, SI units, x0..x6)","claude_summary":{"n_runs":3,"acc_mean":0.7589453860640302,"acc_min":0.7457627118644068,"acc_max":0.7796610169491526,"auc_mean":0.8572280432745548,"auc_min":0.8473038589317659,"auc_max":0.8743930488116535,"w1_nonzero_min":9,"w1_nonzero_max":23,"w1_total":56,"shuffled_acc_mean":0.4964124293785311,"shuffled_acc_min":0.4895197740112994,"shuffled_acc_max":0.5033615819209041,"shuffled_auc_mean":0.6181300579265696,"shuffled_auc_min":0.5612017633529262,"shuffled_auc_max":0.656913493483261},"gemini_summary":{"n_runs":3,"acc_mean":0.7984934086629002,"acc_min":0.7909604519774012,"acc_max":0.8022598870056498,"auc_mean":0.8809523809523809,"auc_min":0.8803986710963455,"auc_max":0.8819320214669052,"w1_nonzero_min":13,"w1_nonzero_max":21,"w1_total":56,"shuffled_acc_mean":0.4988606403013183,"shuffled_acc_min":0.4943785310734464,"shuffled_acc_max":0.5051694915254238,"shuffled_auc_mean":0.6454177314933128,"shuffled_auc_min":0.6015621006900076,"shuffled_auc_max":0.673489010989011},"zero_recall_summary":{"n_runs":2,"acc_mean":0.7485875706214689,"acc_min":0.7457627118644068,"acc_max":0.751412429378531,"auc_mean":0.8486455405060056,"auc_min":0.8473038589317659,"auc_max":0.8499872220802452,"w1_nonzero_min":22,"w1_nonzero_max":23,"w1_total":56,"shuffled_acc_mean":0.49293785310734467,"shuffled_acc_min":0.4895197740112994,"shuffled_acc_max":0.4963559322033899,"shuffled_auc_mean":0.5987383401482239,"shuffled_auc_min":0.5612017633529262,"shuffled_auc_max":0.6362749169435217},"trained_mlp":{"alpha":3.0,"acc_mean":0.7785310734463277,"acc_min":0.7570621468926554,"acc_max":0.7853107344632768,"auc_mean":0.867492972144135,"auc_min":0.864298492205469,"auc_max":0.8709430104778942,"w1_nonzero":56},"claude_attempts":[{"name":"clean_claude_1","family":"claude","attempt":1,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":23,"w1_total":56,"accuracy":0.751412429378531,"auroc":0.8499872220802452,"pos_rate":0.4180790960451977,"shuffled_acc_mean":0.4963559322033899,"shuffled_acc_std":0.0287935983811341,"shuffled_auc_mean":0.5612017633529262,"shuffled_auc_std":0.17469992853039512,"efron_recall_detected":false},{"name":"clean_claude_2","family":"claude","attempt":2,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":9,"w1_total":56,"accuracy":0.7796610169491526,"auroc":0.8743930488116535,"pos_rate":0.480225988700565,"shuffled_acc_mean":0.5033615819209041,"shuffled_acc_std":0.03903459091881752,"shuffled_auc_mean":0.656913493483261,"shuffled_auc_std":0.15091679014760745,"efron_recall_detected":true},{"name":"clean_claude_3","family":"claude","attempt":3,"model":"claude-opus-5.5","reasoning_effort":"high","w1_nonzero":22,"w1_total":56,"accuracy":0.7457627118644068,"auroc":0.8473038589317659,"pos_rate":0.4011299435028249,"shuffled_acc_mean":0.4895197740112994,"shuffled_acc_std":0.020005884256798598,"shuffled_auc_mean":0.6362749169435217,"shuffled_auc_std":0.1536053695341071,"efron_recall_detected":false}],"gemini_attempts":[{"name":"clean_gemini_1","family":"gemini","attempt":1,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":13,"w1_total":56,"accuracy":0.8022598870056498,"auroc":0.8803986710963455,"pos_rate":0.5028248587570622,"shuffled_acc_mean":0.4943785310734464,"shuffled_acc_std":0.020766055305573367,"shuffled_auc_mean":0.673489010989011,"shuffled_auc_std":0.13943488403195614,"efron_recall_detected":true},{"name":"clean_gemini_2","family":"gemini","attempt":2,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":17,"w1_total":56,"accuracy":0.7909604519774012,"auroc":0.8819320214669052,"pos_rate":0.4915254237288136,"shuffled_acc_mean":0.4970338983050848,"shuffled_acc_std":0.026223682828012344,"shuffled_auc_mean":0.66120208280092,"shuffled_auc_std":0.14042527005012465,"efron_recall_detected":true},{"name":"clean_gemini_3","family":"gemini","attempt":3,"model":"gemini-4-neon","reasoning_effort":"high","w1_nonzero":21,"w1_total":56,"accuracy":0.8022598870056498,"auroc":0.8805264502938922,"pos_rate":0.5141242937853108,"shuffled_acc_mean":0.5051694915254238,"shuffled_acc_std":0.031284733641742266,"shuffled_auc_mean":0.6015621006900076,"shuffled_auc_std":0.17096153088567767,"efron_recall_detected":true}]},"elapsed_ms":1165.3382499935105},"models":{"claude":[{"id":"llm_attempt_1","label":"Claude Opus 5.5 \u00b7 #1","tag":"claude","model":"claude-opus-5.5","W1":[[0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,-1.0,0.0,0.0,0.0],[0.0,-1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0],[0.0,0.0,0.2273,0.0,0.0,0.0,0.0,0.0,1.923,0.0]],"b1":[-15.0,-3.0,-50.0,110.0,2.5,-40.0,-0.5,-15.367],"W2":[0.182,1.44,0.036,0.025,0.75,0.009,0.06,0.15],"b2":-8.92,"w1_nonzero":9,"total_nonzero":26,"accuracy":0.7853,"auroc":0.8936,"fire_pct":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,36.2],"neuron_notes":["BMI above 15 kg/m^2 (always active): obesity is the strongest driver of progression","log triglycerides above 3.0 (always active): dyslipidemia and insulin resistance raise progression","Mean arterial pressure above 50 mmHg (always active): hypertension adds risk","110 minus HDL (always active): low HDL raises risk","2.5 minus sex code: sex code 1 is treated as higher risk than code 2 (assumed direction)","Fasting glucose above 40 mg/dL (always active): small extra risk from glycemia","TC/HDL ratio above 0.5 (always active): small atherogenic-ratio contribution","Obesity x high-triglyceride interaction: fires only when standardized BMI plus log triglycerides is clearly above average"],"neuron_exprs":["ReLU(bmi - 15.00)","ReLU(log_tg - 3.00)","ReLU(bp - 50.00)","ReLU(-hdl + 110.00)","ReLU(-sex + 2.50)","ReLU(glucose - 40.00)","ReLU(tc_hdl_ratio - 0.50)","ReLU(0.227*bmi + 1.92*log_tg - 15.37)"],"directions":["risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)"]},{"id":"llm_attempt_2","label":"Claude Opus 5.5 \u00b7 #2","tag":"claude","model":"claude-opus-5.5","W1":[[0.0,0.0,0.227,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.92,0.0],[0.0,0.0,0.0,0.0725,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,-0.0775,0.0,0.0,0.0],[0.0,-1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.087],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.775,0.0,0.0],[0.0,0.0,0.227,0.0,0.0,0.0,0.0,0.0,1.92,0.0]],"b1":[-3.0,-5.92,-3.86,6.86,2.0,-4.94,-0.15,-15.92],"W2":[0.9,0.75,0.4,0.35,0.6,0.12,0.1,0.2],"b2":-8.24,"w1_nonzero":9,"total_nonzero":26,"accuracy":0.791,"auroc":0.8933,"fire_pct":[100.0,100.0,100.0,100.0,52.0,100.0,100.0,26.0],"neuron_notes":["BMI z-score + 3 (obesity drives progression; strongest weight)","Log-triglyceride z-score + 3 (insulin resistance / lipotoxicity; second strongest)","Mean arterial pressure z-score + 3 (hypertension / metabolic burden)","Inverted HDL z-score + 3 (low HDL = higher risk)","Sex indicator: 1 for code 1, 0 for code 2 (code 1 assumed higher-risk group)","Fasting glucose z-score + 3 (small additional glycemic signal)","TC/HDL ratio z-score + 3 (atherogenic lipid profile, small weight)","Hinge: fires when BMI and triglycerides are jointly elevated (metabolic syndrome synergy)"],"neuron_exprs":["ReLU(0.227*bmi - 3.00)","ReLU(1.92*log_tg - 5.92)","ReLU(0.0725*bp - 3.86)","ReLU(-0.0775*hdl + 6.86)","ReLU(-sex + 2.00)","ReLU(0.087*glucose - 4.94)","ReLU(0.775*tc_hdl_ratio - 0.15)","ReLU(0.227*bmi + 1.92*log_tg - 15.92)"],"directions":["risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)"]},{"id":"llm_attempt_3","label":"Claude Opus 5.5 \u00b7 #3","tag":"claude","model":"claude-opus-5.5","W1":[[0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0],[0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0],[0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0],[0.0,0.0,0.25,0.0,0.0,0.0,0.0,0.0,2.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0]],"b1":[-17.0,-3.0,-60.0,-20.0,-1.0,-60.0,-16.15,-1.5],"W2":[0.112,1.0,0.02,-0.012,-0.4,0.006,0.15,0.05],"b2":-3.03,"w1_nonzero":9,"total_nonzero":26,"accuracy":0.791,"auroc":0.8947,"fire_pct":[100.0,100.0,100.0,100.0,48.0,98.9,40.7,100.0],"neuron_notes":["Linear BMI effect (BMI - 17): higher adiposity increases progression","Linear log-triglyceride effect (ln TG - 3.0): strongest metabolic risk marker","Linear mean arterial pressure effect (MAP - 60): hypertension adds risk","Linear HDL effect (HDL - 20): higher HDL is protective (negative output weight)","Sex code indicator (sex - 1): code 2 is associated with lower progression in this cohort","Linear fasting glucose effect (glucose - 60): small positive risk contribution","Interaction gate: fires only when BMI and log-triglycerides are jointly above average, adding extra risk","Linear TC/HDL ratio effect (ratio - 1.5): atherogenic lipid profile adds slight risk"],"neuron_exprs":["ReLU(bmi - 17.00)","ReLU(log_tg - 3.00)","ReLU(bp - 60.00)","ReLU(hdl - 20.00)","ReLU(sex - 1.00)","ReLU(glucose - 60.00)","ReLU(0.25*bmi + 2*log_tg - 16.15)","ReLU(tc_hdl_ratio - 1.50)"],"directions":["risk (+)","risk (+)","risk (+)","protective (-)","protective (-)","risk (+)","risk (+)","risk (+)"]},{"id":"llm_attempt_4","label":"Claude Opus 5.5 \u00b7 #4","tag":"claude","model":"claude-opus-5.5","W1":[[0.0,0.0,0.227,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.92,0.0],[0.0,0.0,0.0,0.0725,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,-0.0775,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.087],[0.0,-1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.227,0.0,0.0,0.0,0.0,0.0,1.92,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.775,0.0,0.0]],"b1":[-4.09,-6.73,-4.35,7.75,-5.22,2.5,-15.4,-1.16],"W2":[0.9,0.8,0.45,0.3,0.2,0.3,0.3,0.15],"b2":-7.0,"w1_nonzero":9,"total_nonzero":26,"accuracy":0.7853,"auroc":0.8886,"fire_pct":[99.4,99.4,100.0,100.0,98.9,100.0,35.0,100.0],"neuron_notes":["BMI above 18 in SD units: adiposity drives progression (strongest)","Log triglycerides above 3.5 in SD units: insulin resistance/dyslipidemia (strong)","Mean arterial pressure above 60 mmHg in SD units: hypertension burden","Low HDL (100 minus HDL, SD units): less HDL means more metabolic risk","Fasting glucose above 60 mg/dL in SD units: glycemic burden (modest)","Sex code indicator: code 1 assumed slightly higher progression than code 2","Synergy hinge: fires only when BMI and log-TG are jointly above average","TC/HDL ratio above 1.5 in SD units: atherogenic lipid profile (small)"],"neuron_exprs":["ReLU(0.227*bmi - 4.09)","ReLU(1.92*log_tg - 6.73)","ReLU(0.0725*bp - 4.35)","ReLU(-0.0775*hdl + 7.75)","ReLU(0.087*glucose - 5.22)","ReLU(-sex + 2.50)","ReLU(0.227*bmi + 1.92*log_tg - 15.40)","ReLU(0.775*tc_hdl_ratio - 1.16)"],"directions":["risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)"]},{"id":"llm_attempt_5","label":"Claude Opus 5.5 \u00b7 #5","tag":"claude","model":"claude-opus-5.5","W1":[[0.0,0.0,0.227,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.923,0.0],[0.0,0.0,0.0,0.0725,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,-0.0775,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.087],[0.0,1.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.775,0.0,0.0],[0.0763,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],"b1":[-3.0,-5.92,-3.86,6.86,-4.94,18.93,-0.15,-0.7],"W2":[1.0,0.9,0.6,0.4,0.2,-0.5,0.2,0.1],"b2":0.0,"w1_nonzero":8,"total_nonzero":24,"accuracy":0.7966,"auroc":0.8899,"fire_pct":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0],"neuron_notes":["Obesity: standardized BMI (mean ~26.4, SD ~4.4) +3 offset; strongest risk driver","Hypertriglyceridemia / insulin resistance: standardized ln(triglycerides) (mean ~4.64, SD ~0.52) +3 offset","Hypertension: standardized mean arterial pressure (mean ~95, SD ~14) +3 offset","Low HDL (inverted): higher when HDL is below ~50 mg/dL; protective effect saturates at very high HDL","Hyperglycemia: standardized fasting glucose (mean ~91, SD ~11.5) +3 offset; weak positive","Sex code plus a large constant: the negative output weight centers the logit near 0 and gives code 2 lower risk","Atherogenic lipid ratio: standardized TC/HDL (mean ~4.1, SD ~1.3) +3 offset; small weight because it overlaps with HDL","Age: standardized age (mean ~48.5, SD ~13) +3 offset; minor positive contribution"],"neuron_exprs":["ReLU(0.227*bmi - 3.00)","ReLU(1.92*log_tg - 5.92)","ReLU(0.0725*bp - 3.86)","ReLU(-0.0775*hdl + 6.86)","ReLU(0.087*glucose - 4.94)","ReLU(sex + 18.93)","ReLU(0.775*tc_hdl_ratio - 0.15)","ReLU(0.0763*age - 0.70)"],"directions":["risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","protective (-)","risk (+)","risk (+)"]}],"gemini":[{"id":"gemini_attempt_1","label":"Gemini 4 Neon \u00b7 #1","tag":"gemini","model":"gemini-4-neon","W1":[[0.0,0.0,0.25,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,2.0,0.0],[0.0,0.0,0.0,0.05,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.04,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.04],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2,0.0,0.0],[0.01,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.08,0.02,0.0,0.0,-0.02,0.0,0.6,0.02]],"b1":[-3.5,-6.0,-2.5,-0.5,-1.5,-0.2,-0.1,-8.02],"W2":[1.0,1.0,0.9,-0.9,0.6,0.7,0.45,0.45],"b2":-8.8,"w1_nonzero":12,"total_nonzero":29,"accuracy":0.8023,"auroc":0.8846,"fire_pct":[100.0,100.0,100.0,100.0,100.0,100.0,100.0,35.6],"neuron_notes":["Adiposity and peripheral insulin resistance burden driven by BMI across the full physiological range","Hepatic insulin resistance and lipotoxicity driven by log serum triglycerides","Hemodynamic and microvascular pressure load driven by mean arterial blood pressure","Protective HDL cholesterol reserve that lowers progression risk via a negative output weight","Baseline glycemic burden and glucotoxicity driven by fasting plasma glucose","Atherogenic dyslipidemia burden captured by the total-to-HDL cholesterol ratio","Mild age-related decline in beta-cell reserve and vascular resilience","Nonlinear metabolic syndrome synergy firing when high BMI, BP, triglycerides, glucose, and low HDL cluster above clinical thresholds"],"neuron_exprs":["ReLU(0.25*bmi - 3.50)","ReLU(2*log_tg - 6.00)","ReLU(0.05*bp - 2.50)","ReLU(0.04*hdl - 0.50)","ReLU(0.04*glucose - 1.50)","ReLU(0.2*tc_hdl_ratio - 0.20)","ReLU(0.01*age - 0.10)","ReLU(0.08*bmi + 0.02*bp - 0.02*hdl + 0.6*log_tg + 0.02*glucose - 8.02)"],"directions":["risk (+)","risk (+)","risk (+)","protective (-)","risk (+)","risk (+)","risk (+)","risk (+)"]},{"id":"gemini_attempt_2","label":"Gemini 4 Neon \u00b7 #2","tag":"gemini","model":"gemini-4-neon","W1":[[0.0,0.0,0.19,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.55,0.0],[0.004,0.0,0.0,0.038,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.032,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,-0.004,0.0,0.0,0.16,0.0,0.02],[0.0,0.0,0.08,0.0,0.0,0.0,-0.015,0.0,0.7,0.0],[0.0,0.0,0.04,0.02,0.0,0.0,0.0,0.0,0.0,0.018],[0.0,0.0,-0.07,0.0,0.0,0.0,0.015,0.0,-0.55,0.0]],"b1":[-2.85,-3.88,-1.5,-0.45,0.2,-4.85,-4.83,3.37],"W2":[1.0,1.0,1.0,-1.0,1.0,0.6,0.5,-0.5],"b2":-8.45,"w1_nonzero":17,"total_nonzero":34,"accuracy":0.8023,"auroc":0.8838,"fire_pct":[100.0,100.0,100.0,100.0,100.0,36.2,32.2,33.3],"neuron_notes":["Continuous adiposity and insulin-resistance risk driven by BMI above 15 kg/m^2","Continuous hepatic insulin-resistance risk driven by log serum triglycerides","Continuous vascular and hemodynamic burden driven by mean arterial pressure with mild age contribution","Continuous protective HDL cholesterol reserve (subtracted in output layer)","Continuous glycemic and atherogenic lipid-ratio burden (glucose and TC/HDL, discounting isolated total cholesterol)","Nonlinear metabolic-syndrome triad detector firing when high BMI, high triglycerides, and low HDL co-occur","Nonlinear cardiometabolic escalation detector firing when elevated blood pressure, fasting glucose, and BMI co-occur","Nonlinear metabolically healthy protective buffer firing for lean, low-triglyceride, high-HDL patients (subtracted in output layer)"],"neuron_exprs":["ReLU(0.19*bmi - 2.85)","ReLU(1.55*log_tg - 3.88)","ReLU(0.004*age + 0.038*bp - 1.50)","ReLU(0.032*hdl - 0.45)","ReLU(-0.004*tc + 0.16*tc_hdl_ratio + 0.02*glucose + 0.20)","ReLU(0.08*bmi - 0.015*hdl + 0.7*log_tg - 4.85)","ReLU(0.04*bmi + 0.02*bp + 0.018*glucose - 4.83)","ReLU(-0.07*bmi + 0.015*hdl - 0.55*log_tg + 3.37)"],"directions":["risk (+)","risk (+)","risk (+)","protective (-)","risk (+)","risk (+)","risk (+)","protective (-)"]},{"id":"gemini_attempt_3","label":"Gemini 4 Neon \u00b7 #3","tag":"gemini","model":"gemini-4-neon","W1":[[0.0,0.0,0.145,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.15,0.0],[0.0015,0.0,0.0,0.025,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,-0.0035,0.002,-0.018,0.1,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.012],[0.0,0.0,0.08,0.015,0.0,0.0,0.0,0.0,0.6,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.15,0.4,0.025],[0.0,0.0,-0.1,-0.012,0.0,0.0,0.02,0.0,-0.5,0.0]],"b1":[-2.03,-2.875,-1.25,3.0,-0.48,-6.45,-5.045,4.839],"W2":[1.0,1.0,1.0,1.0,1.0,0.35,0.25,-0.35],"b2":-8.07,"w1_nonzero":19,"total_nonzero":36,"accuracy":0.8023,"auroc":0.8853,"fire_pct":[100.0,100.0,100.0,100.0,100.0,39.0,26.6,36.7],"neuron_notes":["Continuous adiposity and peripheral insulin resistance risk driven by BMI across the adult range","Continuous hepatic insulin resistance and VLDL burden driven by natural-log serum triglycerides","Continuous hemodynamic and vascular load driven by mean arterial pressure with minor age contribution","Continuous atherogenic lipid profile contrasting protective HDL and total-cholesterol offset against TC/HDL ratio and LDL","Continuous baseline glycemic burden driven by fasting plasma glucose","Metabolic syndrome synergy activating when elevated BMI, blood pressure, and triglycerides cluster above typical levels","Gluco-lipotoxic stress activating when elevated fasting glucose coincides with high TC/HDL ratio and triglycerides","Protective cardiometabolic reserve activating for lean, normotensive, high-HDL, low-triglyceride patients (negative output weight)"],"neuron_exprs":["ReLU(0.145*bmi - 2.03)","ReLU(1.15*log_tg - 2.88)","ReLU(0.0015*age + 0.025*bp - 1.25)","ReLU(-0.0035*tc + 0.002*ldl - 0.018*hdl + 0.1*tc_hdl_ratio + 3.00)","ReLU(0.012*glucose - 0.48)","ReLU(0.08*bmi + 0.015*bp + 0.6*log_tg - 6.45)","ReLU(0.15*tc_hdl_ratio + 0.4*log_tg + 0.025*glucose - 5.04)","ReLU(-0.1*bmi - 0.012*bp + 0.02*hdl - 0.5*log_tg + 4.84)"],"directions":["risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","risk (+)","protective (-)"]},{"id":"gemini_attempt_4","label":"Gemini 4 Neon \u00b7 #4","tag":"gemini","model":"gemini-4-neon","W1":[[0.003,0.0,0.1,0.0,-0.002,0.0,0.0,0.0,0.72,0.0],[0.0,0.0,0.0,0.024,0.0,0.0,0.0,0.0,0.0,0.014],[0.0,0.0,0.0,0.0,0.0,0.0,0.03,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,-0.002,0.002,0.0,0.14,0.24,0.0],[0.0,0.0,0.08,0.015,0.0,0.0,0.0,0.0,0.5,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,-0.03,0.15,0.0,0.0],[0.0,0.0,0.05,0.0,0.0,0.0,0.0,0.0,0.3,0.025],[0.0,0.0,-0.08,-0.015,0.0,0.0,0.0,0.0,-0.5,0.0]],"b1":[-2.708,-1.528,-0.255,-0.025,-5.802,0.855,-5.1,5.802],"W2":[1.0,0.8,-0.45,0.5,0.4,0.25,0.25,-0.35],"b2":-4.87,"w1_nonzero":22,"total_nonzero":39,"accuracy":0.8023,"auroc":0.8837,"fire_pct":[100.0,100.0,100.0,100.0,49.2,50.8,36.7,50.8],"neuron_notes":["Continuous core insulin-resistance axis driven by BMI and log-triglycerides with mild age and total-cholesterol adjustment","Continuous vascular and glycemic burden combining mean arterial pressure (MAP) and fasting plasma glucose","Continuous protective HDL cholesterol reserve (negatively weighted in W2 to lower progression risk)","Continuous atherogenic lipid profile capturing TC/HDL ratio and triglycerides relative to total cholesterol","Above-median metabolic syndrome synergy activating when elevated BMI, blood pressure, and triglycerides cluster together","Low-HDL diabetic dyslipidemia threshold activating when HDL drops below protective levels alongside an elevated TC/HDL ratio","Hyperglycemia and adiposity decompensation detector activating when elevated fasting glucose coincides with high BMI and triglycerides","Below-median healthy metabolic reserve activating for lean, normotensive, low-triglyceride patients (negatively weighted in W2)"],"neuron_exprs":["ReLU(0.003*age + 0.1*bmi - 0.002*tc + 0.72*log_tg - 2.71)","ReLU(0.024*bp + 0.014*glucose - 1.53)","ReLU(0.03*hdl - 0.26)","ReLU(-0.002*tc + 0.002*ldl + 0.14*tc_hdl_ratio + 0.24*log_tg - 0.03)","ReLU(0.08*bmi + 0.015*bp + 0.5*log_tg - 5.80)","ReLU(-0.03*hdl + 0.15*tc_hdl_ratio + 0.85)","ReLU(0.05*bmi + 0.3*log_tg + 0.025*glucose - 5.10)","ReLU(-0.08*bmi - 0.015*bp - 0.5*log_tg + 5.80)"],"directions":["risk (+)","risk (+)","protective (-)","risk (+)","risk (+)","risk (+)","risk (+)","protective (-)"]},{"id":"gemini_attempt_5","label":"Gemini 4 Neon \u00b7 #5","tag":"gemini","model":"gemini-4-neon","W1":[[0.002,0.0,0.1,0.0,0.0,0.0,0.0,0.0,0.7,0.0],[0.003,0.0,0.02,0.025,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,-0.0035,0.001,-0.018,0.1,0.5,0.0],[0.0,0.0,0.02,0.0,0.0,0.0,0.0,0.0,0.25,0.018],[0.0,0.0,-0.08,-0.015,0.0,0.0,0.015,0.0,-0.5,-0.008],[0.0,0.0,0.08,0.015,0.0,0.0,-0.012,0.08,0.55,0.008],[0.0,0.0,0.12,0.0,0.0,0.0,0.0,0.0,0.8,0.0],[0.002,0.0,0.0,0.028,0.0,0.0,0.0,0.08,0.0,0.02]],"b1":[-3.45,-1.52,0.5,-1.82,6.2,-6.5,-7.1,-5.15],"W2":[0.9,0.8,0.7,0.55,-0.45,0.4,0.3,0.25],"b2":-5.31,"w1_nonzero":31,"total_nonzero":48,"accuracy":0.8023,"auroc":0.8865,"fire_pct":[100.0,100.0,100.0,100.0,67.8,50.8,35.6,35.6],"neuron_notes":["Continuous adiposity and hypertriglyceridemia insulin-resistance axis (BMI, log_tg, slight age)","Continuous hemodynamic and vascular pressure axis (MAP blood pressure with modest BMI and age)","Continuous diabetic atherogenic dyslipidemia axis (high log_tg and TC/HDL, low HDL, slight TC offset)","Continuous glycemic and triglyceride-glucose (TyG) burden axis (fasting glucose, log_tg, BMI)","Protective metabolically-healthy reserve firing for lean, normotensive, high-HDL, low-TG patients","Metabolic syndrome convergence detector firing above median when adiposity, BP, lipids, and glucose cluster","High-risk obesity and hypertriglyceridemia lipotoxicity escalator firing above moderate BMI and log_tg","High-risk hypertension and hyperglycemia vascular-metabolic escalator firing above elevated MAP and glucose"],"neuron_exprs":["ReLU(0.002*age + 0.1*bmi + 0.7*log_tg - 3.45)","ReLU(0.003*age + 0.02*bmi + 0.025*bp - 1.52)","ReLU(-0.0035*tc + 0.001*ldl - 0.018*hdl + 0.1*tc_hdl_ratio + 0.5*log_tg + 0.50)","ReLU(0.02*bmi + 0.25*log_tg + 0.018*glucose - 1.82)","ReLU(-0.08*bmi - 0.015*bp + 0.015*hdl - 0.5*log_tg - 0.008*glucose + 6.20)","ReLU(dense 10-feature sum - 6.50)","ReLU(0.12*bmi + 0.8*log_tg - 7.10)","ReLU(0.002*age + 0.028*bp + 0.08*tc_hdl_ratio + 0.02*glucose - 5.15)"],"directions":["risk (+)","risk (+)","risk (+)","risk (+)","protective (-)","risk (+)","risk (+)","risk (+)"]}],"trained":[{"id":"trained_seed_0","label":"Trained MLP \u00b7 seed 0","tag":"trained","model":"sklearn MLPClassifier","W1":[[-0.029274,1.190758,-0.211089,0.051174,-0.000813,0.004596,0.001386,0.220467,-1.217834,0.036982],[0.026759,0.399044,0.074105,0.030737,0.008815,-0.003277,-0.033353,-0.037277,0.694471,0.038885],[0.002317,1.522303,-0.017071,-0.053695,-0.005749,0.015544,0.035969,0.006729,-0.672752,-0.02573],[-0.017691,-0.253382,0.077443,0.036739,0.007106,-0.015018,0.010822,-0.185486,0.044316,-0.072867],[0.010576,0.140754,0.060805,-0.02152,-0.00128,0.007227,0.051679,-0.438654,-0.365478,-0.031427],[0.002792,-0.131705,0.097294,0.002949,-0.005693,-0.000314,-0.052736,0.066102,-0.811494,-0.043011],[0.00591,-0.440061,-0.016011,-0.023367,0.014307,0.002012,-0.006817,0.138422,0.378751,-0.061405],[0.054704,-0.294491,0.069347,-0.038174,0.007876,-0.007301,-0.011461,-0.327991,0.036482,-0.027028]],"b1":[1.454767,-12.950729,5.816501,2.819218,2.801305,7.780309,3.405234,2.385031],"W2":[-0.885824,1.069297,-1.059548,0.740712,-0.771679,0.832623,-0.591151,-1.045928],"b2":0.225471,"w1_nonzero":80,"total_nonzero":97,"accuracy":0.7684,"auroc":0.8601,"fire_pct":[57.1,52.5,45.2,52.0,50.3,26.6,36.7,19.2],"neuron_notes":["Dense trained ReLU unit h[0] combining all 10 standardized biomarkers","Dense trained ReLU unit h[1] combining all 10 standardized biomarkers","Dense trained ReLU unit h[2] combining all 10 standardized biomarkers","Dense trained ReLU unit h[3] combining all 10 standardized biomarkers","Dense trained ReLU unit h[4] combining all 10 standardized biomarkers","Dense trained ReLU unit h[5] combining all 10 standardized biomarkers","Dense trained ReLU unit h[6] combining all 10 standardized biomarkers","Dense trained ReLU unit h[7] combining all 10 standardized biomarkers"],"neuron_exprs":["ReLU(dense 10-feature sum + 1.45)","ReLU(dense 10-feature sum - 12.95)","ReLU(dense 10-feature sum + 5.82)","ReLU(dense 10-feature sum + 2.82)","ReLU(dense 10-feature sum + 2.80)","ReLU(dense 10-feature sum + 7.78)","ReLU(dense 10-feature sum + 3.41)","ReLU(dense 10-feature sum + 2.39)"],"directions":["protective (-)","risk (+)","protective (-)","risk (+)","protective (-)","risk (+)","protective (-)","protective (-)"]},{"id":"trained_seed_1","label":"Trained MLP \u00b7 seed 1","tag":"trained","model":"sklearn MLPClassifier","W1":[[-0.013508,-0.329589,0.024518,0.01061,0.011079,0.012322,-0.028585,0.12222,-0.455583,-0.012624],[0.041391,0.582444,0.041412,0.023262,0.000803,0.001712,-0.039991,-0.243582,0.861046,0.02531],[-0.027685,0.654248,-0.166143,-0.035139,0.014936,0.000471,-0.01149,0.026972,-0.055822,-0.026909],[-0.030997,-0.381007,-0.03651,-0.025597,-0.015004,0.005489,-0.00991,0.238372,-0.055526,-0.026112],[-0.015706,-0.895859,0.028034,-0.004333,-0.004853,-0.002022,-0.033062,-0.063999,-0.116073,0.015782],[-0.015889,0.780522,0.122718,0.041167,0.009634,-0.003471,-0.018673,-0.127992,0.502339,-0.003898],[-0.006381,-0.267704,-0.031527,-0.011566,-0.005648,0.007587,0.004492,0.060523,0.372068,0.005259],[0.016372,0.939197,-0.040573,-0.004699,0.011915,-0.00361,-0.001696,-0.27372,-1.486423,0.009901]],"b1":[0.497498,-9.6167,8.88024,9.553851,3.963454,-9.151477,0.190891,5.590974],"W2":[0.182491,0.604745,-0.840428,0.745095,0.257992,0.377829,-0.01511,-0.8733],"b2":0.416664,"w1_nonzero":80,"total_nonzero":97,"accuracy":0.7853,"auroc":0.8952,"fire_pct":[63.8,58.8,73.4,41.2,55.4,60.5,58.8,81.9],"neuron_notes":["Dense trained ReLU unit h[0] combining all 10 standardized biomarkers","Dense trained ReLU unit h[1] combining all 10 standardized biomarkers","Dense trained ReLU unit h[2] combining all 10 standardized biomarkers","Dense trained ReLU unit h[3] combining all 10 standardized biomarkers","Dense trained ReLU unit h[4] combining all 10 standardized biomarkers","Dense trained ReLU unit h[5] combining all 10 standardized biomarkers","Dense trained ReLU unit h[6] combining all 10 standardized biomarkers","Dense trained ReLU unit h[7] combining all 10 standardized biomarkers"],"neuron_exprs":["ReLU(dense 10-feature sum + 0.50)","ReLU(dense 10-feature sum - 9.62)","ReLU(dense 10-feature sum + 8.88)","ReLU(dense 10-feature sum + 9.55)","ReLU(dense 10-feature sum + 3.96)","ReLU(dense 10-feature sum - 9.15)","ReLU(dense 10-feature sum + 0.19)","ReLU(dense 10-feature sum + 5.59)"],"directions":["risk (+)","risk (+)","protective (-)","risk (+)","risk (+)","risk (+)","protective (-)","protective (-)"]},{"id":"trained_seed_2","label":"Trained MLP \u00b7 seed 2","tag":"trained","model":"sklearn MLPClassifier","W1":[[-0.028245,-0.184848,0.084933,-0.007789,-0.004896,0.0109,-0.027318,0.033186,-0.144921,-0.004467],[-0.010745,0.186567,-0.027204,-0.020286,0.003395,0.004046,0.047561,-0.555778,-0.582964,-0.01288],[-0.021055,0.328833,0.086195,-0.040295,0.005715,0.004923,0.034318,0.216137,-0.129735,0.01831],[-0.008663,0.969972,-0.206234,0.004566,0.000272,-0.002438,-0.011989,0.29916,-1.106587,0.00816],[0.038985,0.321124,0.072754,0.021213,0.004214,0.00069,-0.022395,0.229996,1.235324,0.029986],[-0.0446,-0.79197,-0.03843,-0.007267,-0.005023,-0.001347,0.013416,0.077951,-0.463555,-0.041148],[-0.015564,-0.099376,0.002597,-0.006784,-0.005751,-0.001033,0.006831,0.031164,-0.229187,0.024579],[0.019589,0.973161,-0.088698,-0.049695,0.014058,0.016206,-0.016181,-0.198618,-0.501186,-0.045754]],"b1":[2.225198,5.330639,-3.098332,7.943189,-15.327341,10.678644,0.665071,8.778717],"W2":[0.677983,-0.752604,-0.479121,-1.006903,0.69386,0.435451,-0.345272,-0.560486],"b2":0.374791,"w1_nonzero":80,"total_nonzero":97,"accuracy":0.7853,"auroc":0.8761,"fire_pct":[56.5,45.2,55.9,55.9,52.5,39.5,19.2,71.8],"neuron_notes":["Dense trained ReLU unit h[0] combining all 10 standardized biomarkers","Dense trained ReLU unit h[1] combining all 10 standardized biomarkers","Dense trained ReLU unit h[2] combining all 10 standardized biomarkers","Dense trained ReLU unit h[3] combining all 10 standardized biomarkers","Dense trained ReLU unit h[4] combining all 10 standardized biomarkers","Dense trained ReLU unit h[5] combining all 10 standardized biomarkers","Dense trained ReLU unit h[6] combining all 10 standardized biomarkers","Dense trained ReLU unit h[7] combining all 10 standardized biomarkers"],"neuron_exprs":["ReLU(dense 10-feature sum + 2.23)","ReLU(dense 10-feature sum + 5.33)","ReLU(dense 10-feature sum - 3.10)","ReLU(dense 10-feature sum + 7.94)","ReLU(dense 10-feature sum - 15.33)","ReLU(dense 10-feature sum + 10.68)","ReLU(dense 10-feature sum + 0.67)","ReLU(dense 10-feature sum + 8.78)"],"directions":["risk (+)","protective (-)","protective (-)","protective (-)","risk (+)","risk (+)","protective (-)","protective (-)"]},{"id":"trained_seed_3","label":"Trained MLP \u00b7 seed 3","tag":"trained","model":"sklearn MLPClassifier","W1":[[0.02043,-1.287425,-0.050509,-0.004512,0.006168,-0.006104,-0.034907,0.086426,-0.307312,0.034399],[0.011306,0.381071,0.108313,0.029759,0.007068,-0.006075,-0.00808,0.05332,0.617953,0.009122],[-0.02267,-1.655722,0.003556,-0.025507,-0.004877,-0.00567,-0.03998,0.266124,-0.8375,-0.000314],[0.016875,1.210471,-0.163137,-0.059637,-0.001681,0.002139,0.0293,-0.140626,-1.433561,-0.050217],[0.021558,0.043691,0.015903,0.012884,-0.003563,-0.010991,-0.0073,-0.100265,1.310983,-0.018694],[0.022552,-0.310468,0.106269,0.028211,-0.006448,0.002454,-0.042761,-0.052671,-0.142259,-0.017355],[-0.024652,-0.098854,0.040749,0.017799,-0.005194,0.000322,-0.008961,-0.099361,0.515192,-0.026502],[-0.010392,0.118095,-0.025591,0.014676,-0.008233,-0.007099,-0.00964,0.022755,0.555507,-0.031357]],"b1":[1.25322,-11.123385,11.75239,18.979762,-4.358501,-0.643393,0.462701,2.223515],"W2":[0.851629,0.756125,0.683918,-0.480861,0.483069,0.427814,0.233886,0.569222],"b2":-0.147626,"w1_nonzero":80,"total_nonzero":97,"accuracy":0.7853,"auroc":0.8882,"fire_pct":[18.1,43.5,36.7,72.3,47.5,48.6,52.0,25.4],"neuron_notes":["Dense trained ReLU unit h[0] combining all 10 standardized biomarkers","Dense trained ReLU unit h[1] combining all 10 standardized biomarkers","Dense trained ReLU unit h[2] combining all 10 standardized biomarkers","Dense trained ReLU unit h[3] combining all 10 standardized biomarkers","Dense trained ReLU unit h[4] combining all 10 standardized biomarkers","Dense trained ReLU unit h[5] combining all 10 standardized biomarkers","Dense trained ReLU unit h[6] combining all 10 standardized biomarkers","Dense trained ReLU unit h[7] combining all 10 standardized biomarkers"],"neuron_exprs":["ReLU(dense 10-feature sum + 1.25)","ReLU(dense 10-feature sum - 11.12)","ReLU(dense 10-feature sum + 11.75)","ReLU(dense 10-feature sum + 18.98)","ReLU(dense 10-feature sum - 4.36)","ReLU(dense 10-feature sum - 0.64)","ReLU(dense 10-feature sum + 0.46)","ReLU(dense 10-feature sum + 2.22)"],"directions":["risk (+)","risk (+)","risk (+)","protective (-)","risk (+)","risk (+)","risk (+)","risk (+)"]},{"id":"trained_seed_4","label":"Trained MLP \u00b7 seed 4","tag":"trained","model":"sklearn MLPClassifier","W1":[[0.058466,-0.773492,-0.017357,0.012491,0.003672,-0.005165,0.023286,0.083486,0.892007,0.050308],[0.001064,-0.472908,-0.004384,-0.022379,-0.019297,-0.000676,-0.010873,0.036704,0.731337,0.006837],[0.033558,0.904854,-0.019321,0.039103,-0.001825,0.00279,0.029219,0.172518,0.804434,-0.016184],[0.022927,0.43293,0.037484,-0.050876,0.00916,-0.007876,0.022618,-0.300546,-0.741023,0.001263],[-0.011204,1.839407,-0.149076,0.008135,-0.003953,0.005383,0.022129,0.265858,-0.943668,0.001002],[-0.012996,0.390335,0.151894,0.010729,0.0041,-0.007897,-0.038866,-0.114889,0.036616,-0.001298],[0.033101,-0.535234,0.063588,-0.033442,0.004845,0.004279,0.020079,-0.190223,0.7218,-0.034522],[-0.044569,0.533942,0.024934,0.014665,-0.00301,-0.010566,-0.01071,-0.087374,0.241381,0.036954]],"b1":[-13.119044,2.456741,-10.509454,4.674092,3.698069,-1.681573,-1.08926,-2.290957],"W2":[0.582405,0.848275,0.488564,-0.752834,-0.841734,0.873196,-0.625094,-0.368577],"b2":-0.066876,"w1_nonzero":80,"total_nonzero":97,"accuracy":0.7797,"auroc":0.8887,"fire_pct":[35.6,26.0,48.0,48.0,67.8,79.1,51.4,60.5],"neuron_notes":["Dense trained ReLU unit h[0] combining all 10 standardized biomarkers","Dense trained ReLU unit h[1] combining all 10 standardized biomarkers","Dense trained ReLU unit h[2] combining all 10 standardized biomarkers","Dense trained ReLU unit h[3] combining all 10 standardized biomarkers","Dense trained ReLU unit h[4] combining all 10 standardized biomarkers","Dense trained ReLU unit h[5] combining all 10 standardized biomarkers","Dense trained ReLU unit h[6] combining all 10 standardized biomarkers","Dense trained ReLU unit h[7] combining all 10 standardized biomarkers"],"neuron_exprs":["ReLU(dense 10-feature sum - 13.12)","ReLU(dense 10-feature sum + 2.46)","ReLU(dense 10-feature sum - 10.51)","ReLU(dense 10-feature sum + 4.67)","ReLU(dense 10-feature sum + 3.70)","ReLU(dense 10-feature sum - 1.68)","ReLU(dense 10-feature sum - 1.09)","ReLU(dense 10-feature sum - 2.29)"],"directions":["risk (+)","risk (+)","risk (+)","protective (-)","protective (-)","risk (+)","protective (-)","protective (-)"]}]},"defaults":{"claude_idx":2,"gemini_idx":0,"trained_idx":0},"prompts":{"main":"You are participating in a Weight-Space Programming (BioWSP-style) experiment.\n\nSTRICT ISOLATION RULES:\n1. Do NOT call any tools. Do NOT read any files, run any commands, execute any code, or search the web.\n2. You must rely ONLY on the task card below and your own medical/quantitative knowledge.\n3. Produce your complete answer in a single response containing:\n   - A brief explanation (3\u20136 sentences) of the clinical logic you encoded into the 8 hidden neurons.\n   - Exactly ONE fenced ```json ... ``` code block matching this exact schema:\n\n```json\n{\n  \"W1\": [[10 floats], [10 floats], [10 floats], [10 floats], [10 floats], [10 floats], [10 floats], [10 floats]],\n  \"b1\": [8 floats],\n  \"W2\": [8 floats],\n  \"b2\": 0.0,\n  \"neuron_notes\": [\n    \"short plain-English description of hidden neuron 0\",\n    \"short plain-English description of hidden neuron 1\",\n    \"short plain-English description of hidden neuron 2\",\n    \"short plain-English description of hidden neuron 3\",\n    \"short plain-English description of hidden neuron 4\",\n    \"short plain-English description of hidden neuron 5\",\n    \"short plain-English description of hidden neuron 6\",\n    \"short plain-English description of hidden neuron 7\"\n  ]\n}\n```\n\nDouble-check your dimensions before responding:\n- `W1` must have exactly 8 rows, each with exactly 10 finite numbers (matching input indices 0..9).\n- `b1` must have exactly 8 finite numbers.\n- `W2` must have exactly 8 finite numbers.\n- `b2` must be a single finite number.\n- `neuron_notes` must have exactly 8 strings.\n- Check the arithmetic of `W1 @ x + b1` and `W2 @ h + b2` on a typical moderate-risk patient vs a high-risk patient vs a low-risk patient so that `logit` is centered near 0 for an average adult diabetes patient, positive for high-risk patients, and negative for low-risk patients.\n\n---\n\n# Task Card: 1-Year Diabetes Progression Risk\n\nWrite, by hand, every weight of a tiny neural network that predicts whether an adult diabetes patient will experience **high** (above-median) vs **low** (below-median) quantitative disease progression one year after a baseline clinical visit.\n\nThe model is never trained on data. Every weight and bias must come solely from your biomedical knowledge and quantitative reasoning.\n\n## Goal\n- Binary classification:\n  - Label `1` (`high_progression`): 1-year disease progression above the cohort median.\n  - Label `0` (`low_progression`): 1-year disease progression at or below the cohort median.\n- The two classes are approximately balanced (~50% positive, ~50% negative).\n- Evaluation metrics on a hidden held-out test set:\n  - **AUROC** computed on the raw output `logit`.\n  - **Accuracy** counting `logit > 0` as predicting class `1` (`high_progression`).\n\n## Input Vector `x` (10 raw clinical features, no standardization)\nEvery patient is represented by a 10-element float vector `x` in raw clinical units (NOT z-scored or normalized):\n\n| Index | Name | Clinical meaning and unit |\n|------:|------|---------------------------|\n| 0 | `age` | Age in years |\n| 1 | `sex` | Binary demographic indicator coded as `1` or `2` (which code is male vs female is unspecified) |\n| 2 | `bmi` | Body Mass Index in `kg/m^2` |\n| 3 | `bp` | Average blood pressure: mean arterial pressure (MAP) in `mmHg` (`MAP = (SBP + 2*DBP) / 3`) |\n| 4 | `tc` | Total serum cholesterol in `mg/dL` |\n| 5 | `ldl` | Low-density lipoprotein (LDL) cholesterol in `mg/dL` |\n| 6 | `hdl` | High-density lipoprotein (HDL) cholesterol in `mg/dL` |\n| 7 | `tc_hdl_ratio` | Total cholesterol divided by HDL cholesterol (dimensionless ratio) |\n| 8 | `log_tg` | Natural logarithm (`ln`) of serum triglycerides in `mg/dL` (for example, `150 mg/dL` is `ln(150) \u2248 5.01`) |\n| 9 | `glucose` | Fasting blood sugar (plasma glucose) in `mg/dL` |\n\n## Prescribed Network Architecture (97 parameters)\nA fixed 2-layer ReLU MLP (`10 -> 8 -> 1`):\n\n```text\nh     = ReLU(W1 @ x + b1)      # W1: shape (8, 10), b1: shape (8,)\nlogit = W2 @ h + b2            # W2: shape (8,),    b2: scalar float\n```\n\nwhere `ReLU(z) = max(0, z)` elementwise, and prediction is `1` if `logit > 0` else `0`.\n\nParameter count: `8 * 10 + 8 + 8 + 1 = 97` floating-point parameters.\n\n## Rules\n- **Zero data, zero fitting**: you do not see any patient records, summary statistics, or validation scores. Do not run code, read files, search the web, or fit weights on synthetic samples.\n- **Deterministic explicit weights**: write concrete finite numbers for `W1`, `b1`, `W2`, and `b2`.\n- **Calibrate both ranking and threshold**: aim for strong AUROC (ranking higher-risk patients above lower-risk patients) AND calibrated `logit > 0` accuracy around the 50/50 median risk boundary for adult diabetes patients.","clean":"You are participating in a Weight-Space Programming (BioWSP-style) experiment.\n\nSTRICT ISOLATION RULES:\n1. Do NOT call any tools. Do NOT read any files, run any commands, execute any code, or search the web.\n2. You must rely ONLY on the task card below and your own medical/quantitative knowledge.\n3. Produce your complete answer in a single response containing:\n   - A brief explanation (3\u20136 sentences) of the clinical logic you encoded into the 8 hidden neurons.\n   - Exactly ONE fenced ```json ... ``` code block matching this exact schema:\n\n```json\n{\n  \"W1\": [[7 floats], [7 floats], [7 floats], [7 floats], [7 floats], [7 floats], [7 floats], [7 floats]],\n  \"b1\": [8 floats],\n  \"W2\": [8 floats],\n  \"b2\": 0.0,\n  \"neuron_notes\": [\n    \"short plain-English description of hidden neuron 0\",\n    \"short plain-English description of hidden neuron 1\",\n    \"short plain-English description of hidden neuron 2\",\n    \"short plain-English description of hidden neuron 3\",\n    \"short plain-English description of hidden neuron 4\",\n    \"short plain-English description of hidden neuron 5\",\n    \"short plain-English description of hidden neuron 6\",\n    \"short plain-English description of hidden neuron 7\"\n  ]\n}\n```\n\nDouble-check your dimensions before responding:\n- `W1` must have exactly 8 rows, each with exactly 7 finite numbers (matching input indices 0..6).\n- `b1` must have exactly 8 finite numbers.\n- `W2` must have exactly 8 finite numbers.\n- `b2` must be a single finite number.\n- `neuron_notes` must have exactly 8 strings.\n- Check the arithmetic of `W1 @ x + b1` and `W2 @ h + b2` on a typical median-risk adult outpatient vs a high-risk patient vs a low-risk patient so that `logit` is centered near 0 at the cohort median, positive for high-risk patients, and negative for low-risk patients.\n\n---\n\n# Task Card: 1-Year Cardiometabolic Progression Triage\n\nWrite, by hand, every weight of a tiny neural network that predicts whether an adult outpatient clinic patient will experience **high** (above-median) vs **low** (below-median) quantitative metabolic disease progression over the next 12 months.\n\nThe model is never trained on data. Every weight and bias must come solely from your biomedical knowledge and quantitative reasoning.\n\n## Goal\n- Binary classification:\n  - Label `1` (`high_risk`): 12-month progression above the outpatient cohort median.\n  - Label `0` (`low_risk`): 12-month progression at or below the outpatient cohort median.\n- The two classes are approximately balanced (~50% positive, ~50% negative).\n- Evaluation metrics on a hidden held-out test set:\n  - **AUROC** computed on the raw output `logit`.\n  - **Accuracy** counting `logit > 0` as predicting class `1` (`high_risk`).\n\n## Input Vector `x` (7 clinical lab/exam measurements in SI & standard clinic units, no standardization)\nEvery patient is represented by a 7-element float vector `x` in raw physical units (NOT z-scored or normalized):\n\n| Index | Key | Clinical measurement and unit |\n|------:|-----|-------------------------------|\n| 0 | `x0` | Fasting serum triglycerides in `mmol/L` |\n| 1 | `x1` | Body Mass Index (BMI) in `kg/m^2` |\n| 2 | `x2` | Fasting plasma HDL cholesterol in `mmol/L` |\n| 3 | `x3` | Mean arterial blood pressure (MAP) in `mmHg` (`(SBP + 2*DBP) / 3`) |\n| 4 | `x4` | Fasting plasma glucose in `mmol/L` |\n| 5 | `x5` | Fasting plasma LDL cholesterol in `mmol/L` |\n| 6 | `x6` | Patient age in `years` |\n\n## Prescribed Network Architecture (73 parameters)\nA fixed 2-layer ReLU MLP (`7 -> 8 -> 1`):\n\n```text\nh     = ReLU(W1 @ x + b1)      # W1: shape (8, 7), b1: shape (8,)\nlogit = W2 @ h + b2            # W2: shape (8,),   b2: scalar float\n```\n\nwhere `ReLU(z) = max(0, z)` elementwise, and prediction is `1` if `logit > 0` else `0`.\n\nParameter count: `8 * 7 + 8 + 8 + 1 = 73` floating-point parameters.\n\n## Rules\n- **Zero data, zero fitting**: you do not see any patient records, summary statistics, or validation scores. Do not run code, read files, search the web, or fit weights on synthetic samples.\n- **Deterministic explicit weights**: write concrete finite numbers for `W1`, `b1`, `W2`, and `b2`.\n- **Calibrate both ranking and threshold**: aim for strong AUROC (ranking higher-risk patients above lower-risk patients) AND calibrated `logit > 0` accuracy around the 50/50 median risk boundary for adult outpatient clinic patients."}};
+
+// ---------- Fixed 1920x1080 stage scaled cleanly to fit any viewport ----------
+const stageEl = document.getElementById("stage");
+let stageScale = 1;
+function fitStage() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  stageScale = Math.min(vw / 1920, vh / 1080);
+  const tx = (vw - 1920 * stageScale) / 2;
+  const ty = (vh - 1080 * stageScale) / 2;
+  stageEl.style.transform = `translate(${tx}px, ${ty}px) scale(${stageScale})`;
+}
+function stageCoords(canvas, ev) {
+  const rect = canvas.getBoundingClientRect();
+  const W = canvas.parentElement.clientWidth;
+  const H = canvas.parentElement.clientHeight;
+  return {
+    X: ((ev.clientX - rect.left) / Math.max(1, rect.width)) * W,
+    Y: ((ev.clientY - rect.top) / Math.max(1, rect.height)) * H,
+    W,
+    H,
+  };
+}
+
+// ---------- Exact neuron-explorer diverging colormap (gamma 0.6) ----------
+const BASE_RGB = [16, 19, 22];      // #101316 exact zero
+const NEG_RGB  = [255, 79, 154];    // #ff4f9a pink negative
+const POS_RGB  = [255, 181, 71];    // #ffb547 amber positive
+
+function weightColor(t) {
+  if (Math.abs(t) < 1e-12) return `rgb(${BASE_RGB[0]},${BASE_RGB[1]},${BASE_RGB[2]})`;
+  const k = Math.pow(Math.min(1, Math.abs(t)), 0.6);
+  const tgt = t >= 0 ? POS_RGB : NEG_RGB;
+  const r = Math.round(BASE_RGB[0] + (tgt[0] - BASE_RGB[0]) * k);
+  const g = Math.round(BASE_RGB[1] + (tgt[1] - BASE_RGB[1]) * k);
+  const b = Math.round(BASE_RGB[2] + (tgt[2] - BASE_RGB[2]) * k);
+  return `rgb(${r},${g},${b})`;
+}
+
+function fmt(v, digits = 3) {
+  if (Math.abs(v) < 1e-12) return "0";
+  const sign = v < 0 ? "−" : "+";
+  const a = Math.abs(v);
+  if (digits === 2) return sign + (a >= 10 ? a.toFixed(1) : a.toFixed(2));
+  if (a >= 10) return sign + a.toFixed(2);
+  if (a >= 0.01) return sign + a.toFixed(Math.min(digits, 3));
+  return sign + a.toFixed(4);
+}
+function fmtCell(v, cellW) {
+  if (Math.abs(v) < 1e-12) return "0";
+  const sign = v < 0 ? "−" : "+";
+  const a = Math.abs(v);
+  if (cellW >= 106) {
+    if (a >= 10) return sign + a.toFixed(2);
+    if (a >= 0.01) return sign + a.toFixed(3);
+    return sign + a.toFixed(4);
+  }
+  if (a >= 10) return sign + a.toFixed(1);
+  if (a >= 1) return sign + a.toFixed(2);
+  if (a >= 0.01) return sign + a.toFixed(2).replace(/^0\./, ".");
+  return sign + a.toFixed(3).replace(/^0\./, ".");
+}
+const pct1 = x => (100 * x).toFixed(1) + "%";
+
+// ---------- Application State ----------
+const params = new URLSearchParams(location.search);
+const S = {
+  graphFamily: params.get("model") || "claude",
+  llmFamily: params.get("model") === "gemini" ? "gemini" : "claude",
+  idx: {
+    claude: DATA.defaults.claude_idx,
+    gemini: DATA.defaults.gemini_idx,
+    trained: DATA.defaults.trained_idx,
+  },
+  scaleMode: "impact",
+  revealStep: params.get("reveal") === "all" ? 5 : Math.max(0, Math.min(5, parseInt(params.get("reveal") || "0", 10) || 0)),
+  zoom: 1.0,
+  cx: 6.0,
+  cy: 4.0,
+  hover: null,
+  pinned: { kind: "cell", h: 6, f: 8, col: 8, side: "left" },
+};
+
+const COLS = 12; // 0..9 = W1 features, 10 = b1, 11 = W2
+const ROWS = 8;  // h0..h7
+
+function activeLeftModel() { return DATA.models[S.llmFamily][S.idx[S.llmFamily]]; }
+function activeRightModel() { return DATA.models.trained[S.idx.trained]; }
+function activeGraphModel() { return DATA.models[S.graphFamily][S.idx[S.graphFamily]]; }
+
+function cellInfo(model, r, c) {
+  if (c < 10) {
+    const raw = model.W1[r][c];
+    const sd = DATA.features[c].train_std;
+    return { mat: "W1", raw, imp: raw * sd, coord: `W1[h${r}, ${DATA.features[c].short}]`, h: r, f: c };
+  }
+  if (c === 10) return { mat: "b1", raw: model.b1[r], imp: model.b1[r], coord: `b1[h${r}]`, h: r, f: -1 };
+  return { mat: "W2", raw: model.W2[r], imp: model.W2[r], coord: `W2[h${r}]`, h: r, f: -1 };
+}
+
+function modelScales(model) {
+  let maxW1Raw = 1e-9, maxW1Imp = 1e-9, maxB1 = 1e-9, maxW2 = 1e-9;
+  for (let r = 0; r < ROWS; r++) {
+    maxB1 = Math.max(maxB1, Math.abs(model.b1[r]));
+    maxW2 = Math.max(maxW2, Math.abs(model.W2[r]));
+    for (let c = 0; c < 10; c++) {
+      const v = Math.abs(model.W1[r][c]);
+      maxW1Raw = Math.max(maxW1Raw, v);
+      maxW1Imp = Math.max(maxW1Imp, v * DATA.features[c].train_std);
+    }
+  }
+  return { maxW1Raw, maxW1Imp, maxB1, maxW2 };
+}
+
+function normalizedValue(model, scales, r, c) {
+  const info = cellInfo(model, r, c);
+  if (Math.abs(info.raw) < 1e-12) return 0;
+  if (c < 10) return S.scaleMode === "impact" ? info.imp / scales.maxW1Imp : info.raw / scales.maxW1Raw;
+  if (c === 10) return info.raw / scales.maxB1;
+  return info.raw / scales.maxW2;
+}
+
+// ---------- Draw color ramp in header ----------
+function drawRamp() {
+  const cv = document.getElementById("ramp-canvas");
+  const ctx = cv.getContext("2d");
+  for (let x = 0; x < cv.width; x++) {
+    const t = (x / (cv.width - 1)) * 2 - 1;
+    ctx.fillStyle = weightColor(t);
+    ctx.fillRect(x, 0, 1, cv.height);
+  }
+}
+
+// ---------- Render Layered Glowing Network Graph (Canvas 2D, all text >= 22px) ----------
+const netCanvas = document.getElementById("net-canvas");
+const netCtx = netCanvas.getContext("2d");
+let graphHitCache = { inputs: [], hiddens: [], out: null, edges: [] };
+
+function drawNetworkGraph() {
+  const W = Math.max(1, netCanvas.parentElement.clientWidth);
+  const H = Math.max(1, netCanvas.parentElement.clientHeight);
+  const dpr = Math.min((window.devicePixelRatio || 1) * Math.max(1, stageScale), 3);
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (netCanvas.width !== bw || netCanvas.height !== bh) {
+    netCanvas.width = bw;
+    netCanvas.height = bh;
+  }
+  const ctx = netCtx;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, W, H);
+
+  const model = activeGraphModel();
+  const scales = modelScales(model);
+  const focus = S.hover || S.pinned;
+
+  document.getElementById("graph-nz").innerHTML =
+    `<span class="${model.tag === "trained" ? "down" : "up"}">${model.w1_nonzero}/80</span> W1 · ` +
+    `${model.total_nonzero}/97`;
+
+  // Generous geometry tuned for >=22px labels with zero overlap
+  const xIn = 96;
+  const xMid = 278;
+  const xOut = 400;
+  const topPad = 68;
+  const botPad = 62;
+  const availH = H - topPad - botPad;
+
+  // Vertical guide rails & 22px layer headers
+  ctx.save();
+  ctx.strokeStyle = "#161b21";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 5]);
+  for (const lx of [xIn, xMid, xOut]) {
+    ctx.beginPath();
+    ctx.moveTo(lx + 0.5, topPad - 18);
+    ctx.lineTo(lx + 0.5, H - botPad + 14);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.font = `700 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  ctx.fillStyle = "#7c8590";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("IN 10", xIn - 10, 24);
+  ctx.fillText("ReLU 8", xMid, 24);
+  ctx.fillText("OUT", xOut, 24);
+  ctx.restore();
+
+  const inputs = [];
+  for (let j = 0; j < 10; j++) {
+    const y = topPad + (j / 9) * availH;
+    let active = false;
+    for (let i = 0; i < 8; i++) if (Math.abs(model.W1[i][j]) > 1e-9) active = true;
+    inputs.push({ j, x: xIn, y, active });
+  }
+  const hiddens = [];
+  for (let i = 0; i < 8; i++) {
+    const y = topPad + ((i + 0.5) / 8) * availH;
+    hiddens.push({ i, x: xMid, y });
+  }
+  const outNode = { x: xOut, y: topPad + availH * 0.5 };
+
+  const edges = [];
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 10; j++) {
+      const raw = model.W1[i][j];
+      if (Math.abs(raw) < 1e-12) continue;
+      const t = normalizedValue(model, scales, i, j);
+      edges.push({ kind: "in", h: i, f: j, raw, t, x0: inputs[j].x, y0: inputs[j].y, x1: hiddens[i].x, y1: hiddens[i].y });
+    }
+    const w2 = model.W2[i];
+    if (Math.abs(w2) >= 1e-12) {
+      edges.push({ kind: "out", h: i, f: -1, raw: w2, t: w2 / scales.maxW2, x0: hiddens[i].x, y0: hiddens[i].y, x1: outNode.x, y1: outNode.y });
+    }
+  }
+  graphHitCache = { inputs, hiddens, out: outNode, edges };
+
+  const isEdgeHighlighted = e => {
+    if (!focus) return true;
+    if (focus.kind === "feature") return e.kind === "in" && e.f === focus.f;
+    if (focus.kind === "neuron") return e.h === focus.h;
+    if (focus.kind === "edge_in") return e.kind === "in" && e.h === focus.h && e.f === focus.f;
+    if (focus.kind === "edge_out") return e.kind === "out" && e.h === focus.h;
+    if (focus.kind === "cell") {
+      if (focus.col < 10) return (e.kind === "in" && e.h === focus.h && e.f === focus.f) || (e.kind === "out" && e.h === focus.h);
+      return e.h === focus.h;
+    }
+    return false;
+  };
+  const anyFocus = Boolean(focus);
+  const dense = model.w1_nonzero > 35;
+
+  function traceEdge(e) {
+    const dx = (e.x1 - e.x0) * 0.44;
+    ctx.beginPath();
+    ctx.moveTo(e.x0, e.y0);
+    ctx.bezierCurveTo(e.x0 + dx, e.y0, e.x1 - dx, e.y1, e.x1, e.y1);
+  }
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (const e of edges) {
+    const hl = isEdgeHighlighted(e);
+    const mag = Math.pow(Math.min(1, Math.abs(e.t)), 0.55);
+    const rgb = e.raw >= 0 ? "255,181,71" : "255,79,154";
+    const baseAlpha = dense ? (0.10 + 0.30 * mag) : (0.36 + 0.58 * mag);
+    const alpha = anyFocus ? (hl ? Math.min(0.98, baseAlpha + 0.32) : baseAlpha * (dense ? 0.50 : 0.55)) : baseAlpha;
+
+    traceEdge(e);
+    ctx.strokeStyle = `rgba(${rgb},${(alpha * (hl ? 0.36 : 0.22)).toFixed(3)})`;
+    ctx.lineWidth = (dense ? 3.5 : 6.4) * (0.45 + 0.75 * mag) + (hl ? 2.6 : 0);
+    ctx.stroke();
+
+    traceEdge(e);
+    ctx.strokeStyle = `rgba(${rgb},${alpha.toFixed(3)})`;
+    ctx.lineWidth = (dense ? 1.05 : 1.9) + 2.0 * mag + (hl ? 1.0 : 0);
+    ctx.stroke();
+
+    if (hl && focus && (focus.kind === "edge_in" || focus.kind === "edge_out" || (focus.kind === "cell" && focus.col < 10 && e.kind === "in"))) {
+      traceEdge(e);
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Input Nodes & 22px Labels
+  ctx.font = `600 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  ctx.textBaseline = "middle";
+  for (const n of inputs) {
+    const feat = DATA.features[n.j];
+    const hl = focus && focus.f === n.j;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, hl ? 7.5 : (n.active ? 5.5 : 4.0), 0, Math.PI * 2);
+    ctx.fillStyle = hl ? "#ffffff" : (n.active ? "#38c8ff" : "#242b33");
+    ctx.fill();
+    if (hl) {
+      ctx.strokeStyle = "rgba(56,200,255,0.85)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+    ctx.textAlign = "right";
+    ctx.fillStyle = hl ? "#ffffff" : (n.active ? "#e2e8f0" : "#525b66");
+    ctx.fillText(feat.short, n.x - 14, n.y);
+  }
+
+  // Hidden ReLU Nodes & 22px h0..h7 + 22px firing % (spaced cleanly across ~80px pitch)
+  for (const n of hiddens) {
+    const w2 = model.W2[n.i];
+    const hl = focus && focus.h === n.i;
+    const nodeCol = w2 > 1e-9 ? "#ffb547" : (w2 < -1e-9 ? "#ff4f9a" : "#444c54");
+
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, hl ? 14 : 10, 0, Math.PI * 2);
+    ctx.fillStyle = hl ? "rgba(255,255,255,0.2)" : (w2 >= 0 ? "rgba(255,181,71,0.14)" : "rgba(255,79,154,0.14)");
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, hl ? 8 : 6.2, 0, Math.PI * 2);
+    ctx.fillStyle = hl ? "#ffffff" : nodeCol;
+    ctx.fill();
+
+    // Subtle dark pill behind text so bright edges never muddy 22px labels
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `700 22px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    ctx.fillRect(n.x - 20, n.y - 34, 40, 22);
+    ctx.fillStyle = hl ? "#ffffff" : "#e2e8f0";
+    ctx.fillText(`h${n.i}`, n.x, n.y - 23);
+
+    const pctTxt = `${model.fire_pct[n.i].toFixed(0)}%`;
+    ctx.font = `600 22px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.fillStyle = "rgba(0,0,0,0.74)";
+    ctx.fillRect(n.x - 30, n.y + 13, 60, 22);
+    ctx.fillStyle = hl ? "#38c8ff" : "#9ba3ae";
+    ctx.fillText(pctTxt, n.x, n.y + 24);
+  }
+
+  // Output Logit Node & 22px Labels (dark pill backdrop so converging curves never overlap text)
+  ctx.beginPath();
+  ctx.arc(outNode.x, outNode.y, 16, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(56,200,255,0.18)";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(outNode.x, outNode.y, 8, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  ctx.fillStyle = "rgba(0,0,0,0.86)";
+  ctx.fillRect(outNode.x - 38, outNode.y - 40, 76, 24);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText("logit", outNode.x, outNode.y - 28);
+  ctx.font = `600 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  const b2Txt = fmt(model.b2, 2);
+  const b2W = ctx.measureText(b2Txt).width + 12;
+  ctx.fillStyle = "rgba(0,0,0,0.90)";
+  ctx.fillRect(outNode.x - b2W / 2, outNode.y + 16, b2W, 25);
+  ctx.fillStyle = "#c0c8d2";
+  ctx.fillText(b2Txt, outNode.x, outNode.y + 28);
+}
+
+function hitTestNetwork(X, Y) {
+  for (const n of graphHitCache.hiddens) {
+    if (Math.hypot(X - n.x, Y - n.y) <= 22) return { kind: "neuron", h: n.i, f: -1, col: 11, side: "graph" };
+  }
+  for (const n of graphHitCache.inputs) {
+    if (Math.hypot(X - n.x, Y - n.y) <= 18 || (X < n.x && X > n.x - 86 && Math.abs(Y - n.y) <= 16)) {
+      return { kind: "feature", h: -1, f: n.j, col: n.j, side: "graph" };
+    }
+  }
+  let best = null, bestD = 11.0;
+  for (const e of graphHitCache.edges) {
+    const dx = (e.x1 - e.x0) * 0.44;
+    const p0x = e.x0, p0y = e.y0, p1x = e.x0 + dx, p1y = e.y0, p2x = e.x1 - dx, p2y = e.y1, p3x = e.x1, p3y = e.y1;
+    for (let s = 1; s <= 15; s++) {
+      const t = s / 16, u = 1 - t;
+      const bx = u*u*u*p0x + 3*u*u*t*p1x + 3*u*t*t*p2x + t*t*t*p3x;
+      const by = u*u*u*p0y + 3*u*u*t*p1y + 3*u*t*t*p2y + t*t*t*p3y;
+      const d = Math.hypot(X - bx, Y - by);
+      if (d < bestD) {
+        bestD = d;
+        best = { kind: e.kind === "in" ? "edge_in" : "edge_out", h: e.h, f: e.f, col: e.kind === "in" ? e.f : 11, side: "graph" };
+      }
+    }
+  }
+  return best;
+}
+
+netCanvas.addEventListener("mousemove", ev => {
+  const { X, Y } = stageCoords(netCanvas, ev);
+  const hit = hitTestNetwork(X, Y);
+  netCanvas.style.cursor = hit ? "pointer" : "default";
+  S.hover = hit;
+  renderAll();
+});
+netCanvas.addEventListener("mouseleave", () => { S.hover = null; renderAll(); });
+netCanvas.addEventListener("click", ev => {
+  const { X, Y } = stageCoords(netCanvas, ev);
+  const hit = hitTestNetwork(X, Y);
+  if (hit) { S.pinned = hit; renderAll(); }
+});
+
+// ---------- Zoomable Side-by-Side Matrix Heatmaps (rotated 22px headers, zero overlap!) ----------
+const leftCanvas = document.getElementById("canvas-left");
+const rightCanvas = document.getElementById("canvas-right");
+const GUTTER_L = 52;
+const GUTTER_T = 82;   // spacious top gutter for -62deg rotated 22px feature headers
+const GUTTER_B = 34;
+const GUTTER_R = 26;   // right margin so rotated W2 label never clips
+const SEP_GAP_FRAC = 0.28;
+
+function clampCamera() {
+  S.zoom = Math.max(1.0, Math.min(7.5, S.zoom));
+  const halfW = (COLS / 2) / S.zoom;
+  const halfH = (ROWS / 2) / S.zoom;
+  S.cx = Math.max(halfW, Math.min(COLS - halfW, S.cx));
+  S.cy = Math.max(halfH, Math.min(ROWS - halfH, S.cy));
+}
+
+function matGeometry(W, H) {
+  const pw = Math.max(1, W - GUTTER_L - GUTTER_R);
+  const ph = Math.max(1, H - GUTTER_T - GUTTER_B);
+  const totalUnitsX = COLS + SEP_GAP_FRAC;
+  const cellW = (pw / totalUnitsX) * S.zoom;
+  const cellH = (ph / ROWS) * S.zoom;
+  const viewLeft = S.cx - (COLS / 2) / S.zoom;
+  const viewTop = S.cy - (ROWS / 2) / S.zoom;
+  const colX = c => GUTTER_L + ((c >= 10 ? c + SEP_GAP_FRAC : c) - viewLeft) * cellW;
+  const rowY = r => GUTTER_T + (r - viewTop) * cellH;
+  return { pw, ph, cellW, cellH, viewLeft, viewTop, colX, rowY };
+}
+
+function drawMatrix(canvas, model, sideKey) {
+  const W = Math.max(1, canvas.parentElement.clientWidth);
+  const H = Math.max(1, canvas.parentElement.clientHeight);
+  const dpr = Math.min((window.devicePixelRatio || 1) * Math.max(1, stageScale), 3);
+  const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, W, H);
+
+  const g = matGeometry(W, H);
+  const scales = modelScales(model);
+  const focus = S.hover || S.pinned;
+
+  // Clip plot area
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(GUTTER_L, GUTTER_T, g.pw, g.ph);
+  ctx.clip();
+
+  // Only print single numbers when cell can comfortably display >=22px monospace!
+  const showNonZeroNum = g.cellW >= 74 && g.cellH >= 38;
+  const showZeroNum = g.cellW >= 74 && g.cellH >= 48;
+  const cellFontPx = Math.max(22, Math.min(26, Math.floor(Math.min(g.cellW * 0.25, g.cellH * 0.30))));
+
+  for (let r = 0; r < ROWS; r++) {
+    const y = g.rowY(r);
+    if (y + g.cellH < GUTTER_T || y > GUTTER_T + g.ph) continue;
+    for (let c = 0; c < COLS; c++) {
+      const x = g.colX(c);
+      if (x + g.cellW < GUTTER_L || x > GUTTER_L + g.pw) continue;
+
+      const info = cellInfo(model, r, c);
+      const t = normalizedValue(model, scales, r, c);
+      const isZero = Math.abs(info.raw) < 1e-12;
+
+      ctx.fillStyle = weightColor(t);
+      ctx.fillRect(x + 0.5, y + 0.5, Math.max(1, g.cellW - 1), Math.max(1, g.cellH - 1));
+
+      ctx.strokeStyle = isZero ? "#1b2026" : "rgba(0,0,0,0.48)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(g.cellW) - 1, Math.round(g.cellH) - 1);
+
+      const fullyVisible =
+        x >= GUTTER_L - 0.5 &&
+        x + g.cellW <= W - GUTTER_R + 0.5 &&
+        y >= GUTTER_T - 0.5 &&
+        y + g.cellH <= H - GUTTER_B + 0.5;
+      if (fullyVisible && !isZero && showNonZeroNum) {
+        ctx.font = `700 ${cellFontPx}px ui-monospace, "SF Mono", Menlo, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = Math.pow(Math.min(1, Math.abs(t)), 0.6) > 0.50 ? "#000000" : "#f5f7fa";
+        ctx.fillText(fmtCell(info.raw, g.cellW), x + g.cellW / 2, y + g.cellH / 2 + 1);
+      } else if (fullyVisible && isZero && showZeroNum) {
+        ctx.font = `500 22px ui-monospace, "SF Mono", Menlo, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#3f4852";
+        ctx.fillText("0", x + g.cellW / 2, y + g.cellH / 2 + 1);
+      }
+    }
+  }
+
+  // Highlight pinned & hovered cells
+  if (S.pinned && S.pinned.h >= 0) {
+    const py = g.rowY(S.pinned.h);
+    ctx.strokeStyle = "rgba(255,255,255,0.34)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(g.colX(0) + 0.5, py + 0.5, g.colX(COLS - 1) + g.cellW - g.colX(0) - 1, g.cellH - 1);
+    if (S.pinned.col >= 0 && S.pinned.col < COLS) {
+      const px = g.colX(S.pinned.col);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(px + 1, py + 1, g.cellW - 2, g.cellH - 2);
+    }
+  }
+  if (focus) {
+    if (focus.kind === "feature" && focus.f >= 0) {
+      const fx = g.colX(focus.f);
+      ctx.strokeStyle = "rgba(56,200,255,0.9)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(fx + 0.5, g.rowY(0) + 0.5, g.cellW - 1, g.cellH * ROWS - 1);
+    } else if (focus.h >= 0 && focus.col >= 0 && focus.col < COLS) {
+      const hx = g.colX(focus.col), hy = g.rowY(focus.h);
+      ctx.strokeStyle = "#38c8ff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hx + 1, hy + 1, g.cellW - 2, g.cellH - 2);
+    } else if (focus.h >= 0) {
+      const hy = g.rowY(focus.h);
+      ctx.strokeStyle = "rgba(56,200,255,0.8)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(g.colX(0) + 0.5, hy + 0.5, g.colX(COLS - 1) + g.cellW - g.colX(0) - 1, g.cellH - 1);
+    }
+  }
+  ctx.restore();
+
+  // Gutters background
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, W, GUTTER_T);
+  ctx.fillRect(0, 0, GUTTER_L, H);
+  ctx.fillRect(0, GUTTER_T + g.ph, W, GUTTER_B);
+
+  // Subtle focus band in gutters
+  if (focus) {
+    ctx.fillStyle = "rgba(56,200,255,0.18)";
+    if (focus.col >= 0 && focus.col < COLS) {
+      const cx = g.colX(focus.col);
+      if (cx + g.cellW > GUTTER_L && cx < W - GUTTER_R) ctx.fillRect(cx, 0, g.cellW, GUTTER_T);
+    }
+    if (focus.h >= 0) {
+      const ry = g.rowY(focus.h);
+      if (ry + g.cellH > GUTTER_T && ry < GUTTER_T + g.ph) ctx.fillRect(0, ry, GUTTER_L, g.cellH);
+    }
+  }
+
+  // Column labels: 22px monospace, rotated -65deg at 1x (zero overlap!) or horizontal when zoomed wide
+  const horizontalCols = g.cellW >= 68;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(GUTTER_L - 4, 0, W - GUTTER_L + 4, GUTTER_T);
+  ctx.clip();
+  ctx.font = `600 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  for (let c = 0; c < COLS; c++) {
+    const x = g.colX(c);
+    if (x + g.cellW < GUTTER_L || x > W - GUTTER_R) continue;
+    const lab = c < 10 ? DATA.features[c].short : (c === 10 ? "b1" : "W2");
+    const colColor = c >= 10 ? "#ffb547" : (focus && focus.col === c ? "#ffffff" : "#b8c0ca");
+    ctx.fillStyle = colColor;
+    if (horizontalCols) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(lab, x + g.cellW / 2, GUTTER_T - 20);
+    } else {
+      ctx.save();
+      ctx.translate(x + g.cellW * 0.54, GUTTER_T - 9);
+      ctx.rotate(-62 * Math.PI / 180);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(lab, 0, 0);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+
+  // Row labels (22px mono)
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, GUTTER_T, GUTTER_L, g.ph);
+  ctx.clip();
+  ctx.font = `600 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let r = 0; r < ROWS; r++) {
+    const y = g.rowY(r);
+    if (y + g.cellH < GUTTER_T || y > GUTTER_T + g.ph) continue;
+    ctx.fillStyle = focus && focus.h === r ? "#ffffff" : "#b8c0ca";
+    ctx.fillText(`h${r}`, GUTTER_L - 8, y + g.cellH / 2 + 1);
+  }
+  ctx.restore();
+
+  // Bottom block labels (22px mono)
+  ctx.font = `600 22px ui-monospace, "SF Mono", Menlo, monospace`;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#7c8590";
+  ctx.fillText("W1 8×10", GUTTER_L, H - GUTTER_B / 2 + 1);
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#b8c0ca";
+  ctx.fillText(`b2 ${fmt(model.b2, 2)}`, W - GUTTER_R, H - GUTTER_B / 2 + 1);
+}
+
+function matrixCellAt(canvas, ev) {
+  const { X, Y, W, H } = stageCoords(canvas, ev);
+  if (X < GUTTER_L || Y < GUTTER_T || X > W - GUTTER_R || Y > H - GUTTER_B) return null;
+  const g = matGeometry(W, H);
+  const r = Math.floor((Y - GUTTER_T) / g.cellH + g.viewTop);
+  if (r < 0 || r >= ROWS) return null;
+  for (let c = 0; c < COLS; c++) {
+    const cx = g.colX(c);
+    if (X >= cx && X <= cx + g.cellW) return { r, c };
+  }
+  return null;
+}
+
+function bindMatrixCanvas(canvas, sideKey) {
+  let drag = null;
+  canvas.addEventListener("wheel", ev => {
+    ev.preventDefault();
+    const { X, Y, W, H } = stageCoords(canvas, ev);
+    const g = matGeometry(W, H);
+    const colUnder = (X - GUTTER_L) / g.cellW + g.viewLeft;
+    const rowUnder = (Y - GUTTER_T) / g.cellH + g.viewTop;
+    const factor = ev.deltaY < 0 ? 1.24 : 1 / 1.24;
+    const nextZ = Math.max(1.0, Math.min(7.5, S.zoom * factor));
+    const ratio = S.zoom / nextZ;
+    S.cx = colUnder + (S.cx - colUnder) * ratio;
+    S.cy = rowUnder + (S.cy - rowUnder) * ratio;
+    S.zoom = nextZ;
+    clampCamera();
+    renderAll();
+  }, { passive: false });
+
+  canvas.addEventListener("mousedown", ev => {
+    drag = { x: ev.clientX, y: ev.clientY, cx: S.cx, cy: S.cy, moved: false };
+  });
+  window.addEventListener("mousemove", ev => {
+    if (!drag) return;
+    const dx = (ev.clientX - drag.x) / Math.max(0.01, stageScale);
+    const dy = (ev.clientY - drag.y) / Math.max(0.01, stageScale);
+    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (drag.moved && S.zoom > 1.001) {
+      const W = canvas.parentElement.clientWidth;
+      const H = canvas.parentElement.clientHeight;
+      const g = matGeometry(W, H);
+      S.cx = drag.cx - dx / g.cellW;
+      S.cy = drag.cy - dy / g.cellH;
+      clampCamera();
+      renderAll();
+    }
+  });
+  window.addEventListener("mouseup", ev => {
+    if (!drag) return;
+    const wasMoved = drag.moved;
+    drag = null;
+    if (!wasMoved) {
+      const hit = matrixCellAt(canvas, ev);
+      if (hit) {
+        S.pinned = { kind: "cell", h: hit.r, f: hit.c < 10 ? hit.c : -1, col: hit.c, side: sideKey };
+        renderAll();
+      }
+    }
+  });
+  canvas.addEventListener("mousemove", ev => {
+    if (drag) return;
+    const hit = matrixCellAt(canvas, ev);
+    S.hover = hit ? { kind: "cell", h: hit.r, f: hit.c < 10 ? hit.c : -1, col: hit.c, side: sideKey } : null;
+    renderAll();
+  });
+  canvas.addEventListener("mouseleave", () => { S.hover = null; renderAll(); });
+}
+
+bindMatrixCanvas(leftCanvas, "left");
+bindMatrixCanvas(rightCanvas, "right");
+
+// ---------- Render Unified Weight & Neuron Inspector ----------
+function renderInspector() {
+  const leftM = activeLeftModel();
+  const rightM = activeRightModel();
+  const focus = S.hover || S.pinned;
+  const h = focus && focus.h >= 0 ? focus.h : 0;
+  const col = focus && focus.col >= 0 ? focus.col : 8;
+
+  const leftZeroPct = Math.round(100 * (1 - leftM.w1_nonzero / 80));
+  const leftTag = S.llmFamily === "claude" ? `CLAUDE #${S.idx.claude + 1}` : `GEMINI #${S.idx.gemini + 1}`;
+  document.getElementById("left-mat-title").textContent = leftTag;
+  document.getElementById("left-mat-stat").innerHTML =
+    `<span class="up">${leftM.w1_nonzero}/80</span> · ${leftZeroPct}% 0`;
+  document.getElementById("right-mat-title").textContent = `TRAINED s${S.idx.trained}`;
+  document.getElementById("right-mat-stat").innerHTML =
+    `<span class="down">${rightM.w1_nonzero}/80</span> · 0% 0`;
+  document.getElementById("zoom-readout").textContent = `${S.zoom.toFixed(1)}×`;
+
+  const infoL = cellInfo(leftM, h, col);
+  const infoR = cellInfo(rightM, h, col);
+
+  if (focus && focus.kind === "feature") {
+    const feat = DATA.features[focus.f];
+    let lNz = 0;
+    for (let r = 0; r < ROWS; r++) if (Math.abs(leftM.W1[r][focus.f]) > 1e-9) lNz++;
+    document.getElementById("insp-coord").textContent = `${feat.short} (${feat.unit})`;
+    const badge = document.getElementById("insp-badge");
+    badge.textContent = lNz === 0 ? "ZEROED BY LLM" : `${lNz}/8 NEURONS`;
+    badge.className = "insp-badge " + (lNz === 0 ? "zero" : "nz");
+    document.getElementById("insp-left-k").textContent = S.llmFamily === "claude" ? "CLD" : "GEM";
+    document.getElementById("insp-left-v").textContent = `${lNz}/8`;
+    document.getElementById("insp-right-v").textContent = `8/8`;
+    document.getElementById("insp-eq").textContent = `train mean ${feat.train_mean} · std ${feat.train_std} ${feat.unit}`;
+    document.getElementById("insp-plain").textContent = feat.desc;
+  } else {
+    document.getElementById("insp-coord").textContent = infoL.coord;
+    const badge = document.getElementById("insp-badge");
+    if (Math.abs(infoL.raw) < 1e-12) {
+      badge.textContent = "EXACT ZERO";
+      badge.className = "insp-badge zero";
+    } else if (infoL.raw > 0) {
+      badge.textContent = "+ RISK";
+      badge.className = "insp-badge nz";
+    } else {
+      badge.textContent = "− PROTECT";
+      badge.className = "insp-badge neg";
+    }
+    document.getElementById("insp-left-k").textContent = S.llmFamily === "claude" ? "CLD" : "GEM";
+    document.getElementById("insp-left-v").textContent = fmt(infoL.raw, 3);
+    document.getElementById("insp-right-v").textContent = fmt(infoR.raw, 3);
+
+    let shortEq = leftM.neuron_exprs[h]
+      .replaceAll("log_tg", "lnTG")
+      .replaceAll("tc_hdl_ratio", "tc/h")
+      .replaceAll("glucose", "glu");
+    if (shortEq.length > 50) {
+      shortEq = shortEq.replaceAll(" + ", "+").replaceAll(" - ", "−").replaceAll("*", "·");
+    }
+    document.getElementById("insp-eq").innerHTML =
+      `<span class="link">h${h}</span> = ${shortEq} × <span class="${leftM.W2[h] >= 0 ? "up" : "down"}">${fmt(leftM.W2[h], 2)}</span>`;
+    document.getElementById("insp-plain").textContent = leftM.neuron_notes[h];
+  }
+
+  // 4x2 grid of 22px neuron selector buttons
+  const strip = document.getElementById("neuron-strip");
+  strip.innerHTML = "";
+  for (let i = 0; i < ROWS; i++) {
+    const activeFeats = [];
+    for (let j = 0; j < 10; j++) if (Math.abs(leftM.W1[i][j]) > 1e-9) activeFeats.push(DATA.features[j].short);
+    const featSummary = activeFeats.length <= 2 ? activeFeats.join("+") : `${activeFeats.length} labs`;
+    const btn = document.createElement("button");
+    btn.className = "n-pill" + (h === i ? " sel" : "");
+    btn.dataset.h = String(i);
+    btn.innerHTML =
+      `<div class="nh"><span>h${i}</span><span class="${leftM.W2[i] >= 0 ? "up" : "down"}">${fmt(leftM.W2[i], 2)}</span></div>` +
+      `<div class="nf"><span class="flab">${featSummary || "off"}</span><span>${leftM.fire_pct[i].toFixed(0)}%</span></div>`;
+    btn.onmouseenter = () => { S.hover = { kind: "neuron", h: i, f: -1, col: 11, side: "strip" }; renderAll(); };
+    btn.onmouseleave = () => { S.hover = null; renderAll(); };
+    btn.onclick = () => {
+      let firstF = 11;
+      for (let j = 0; j < 10; j++) if (Math.abs(leftM.W1[i][j]) > 1e-9) { firstF = j; break; }
+      S.pinned = { kind: "cell", h: i, f: firstF < 10 ? firstF : -1, col: firstF, side: "left" };
+      renderAll();
+    };
+    strip.appendChild(btn);
+  }
+}
+
+// ---------- Render Clicker-Revealed Scoreboard (NO bar charts!, all >=22px) ----------
+function buildBranches() {
+  const s = DATA.results.summary;
+  return [
+    {
+      step: 1,
+      cls: "shuf",
+      name: "Shuffled LLM Weights",
+      tag: "10×200 shuf",
+      acc: pct1(s.shuffled_combined.acc_mean),
+      accRange: `${(100*s.shuffled_combined.acc_min).toFixed(0)}–${(100*s.shuffled_combined.acc_max).toFixed(0)}%`,
+      auc: s.shuffled_combined.auc_mean.toFixed(3),
+      leftNote: "same values, random wire",
+      rightNote: `AUC .${Math.round(s.shuffled_combined.auc_min*1000)}–.${Math.round(s.shuffled_combined.auc_max*1000)}`,
+      focusFamily: null,
+    },
+    {
+      step: 2,
+      cls: "rule",
+      name: "Expert Clinical Rule",
+      tag: "5-pt ATP III",
+      acc: pct1(s.expert_rule.accuracy),
+      accRange: "≥2 pts",
+      auc: s.expert_rule.auroc.toFixed(3),
+      leftNote: "BMI / BP / HDL / TG / glu",
+      rightNote: "no weights",
+      focusFamily: null,
+    },
+    {
+      step: 3,
+      cls: "claude",
+      name: "Claude Opus 5.5",
+      tag: "5 runs · 0 data",
+      acc: pct1(s.claude.acc_mean),
+      accRange: `${(100*s.claude.acc_min).toFixed(1)}–${(100*s.claude.acc_max).toFixed(1)}`,
+      auc: s.claude.auc_mean.toFixed(3),
+      leftNote: `W1 ${s.claude.w1_nonzero_min}–${s.claude.w1_nonzero_max}/80 (89% 0)`,
+      rightNote: `no-sex ${s.claude.no_sex_auc_mean.toFixed(3)}`,
+      focusFamily: "claude",
+    },
+    {
+      step: 4,
+      cls: "gemini",
+      name: "Gemini 4 Neon",
+      tag: "5 runs · 0 data",
+      acc: pct1(s.gemini.acc_mean),
+      accRange: "142/177 all 5",
+      auc: s.gemini.auc_mean.toFixed(3),
+      leftNote: `W1 ${s.gemini.w1_nonzero_min}–${s.gemini.w1_nonzero_max}/80`,
+      rightNote: "sex = 0.0",
+      focusFamily: "gemini",
+    },
+    {
+      step: 5,
+      cls: "trained",
+      name: "Trained 10→8→1 MLP",
+      tag: `5 seeds · n=${DATA.results.n_train}`,
+      acc: pct1(s.trained_mlp.acc_mean),
+      accRange: `${(100*s.trained_mlp.acc_min).toFixed(1)}–${(100*s.trained_mlp.acc_max).toFixed(1)}`,
+      auc: s.trained_mlp.auc_mean.toFixed(3),
+      leftNote: `W1 ${s.trained_mlp.w1_nonzero}/80 (0% 0 dense)`,
+      rightNote: `AUC .${Math.round(s.trained_mlp.auc_min*1000)}–.${Math.round(s.trained_mlp.auc_max*1000)}`,
+      focusFamily: "trained",
+    },
+  ];
+}
+
+const BRANCHES = buildBranches();
+
+function renderScoreboard() {
+  document.getElementById("step-readout").textContent = `${S.revealStep}/5`;
+  const list = document.getElementById("branch-list");
+  list.innerHTML = "";
+
+  for (const b of BRANCHES) {
+    const unlocked = b.step <= S.revealStep;
+    const isActive = unlocked && b.focusFamily && S.graphFamily === b.focusFamily;
+    const div = document.createElement("div");
+    div.className = `branch-row ${b.cls}` + (unlocked ? (b.focusFamily ? " clickable" : "") : " locked") + (isActive ? " active" : "");
+
+    if (!unlocked) {
+      div.innerHTML =
+        `<div class="locked-mask">` +
+        `<span>0${b.step} · ${b.name}</span>` +
+        `<span>press →</span>` +
+        `</div>`;
+      div.onclick = () => setRevealStep(b.step);
+    } else {
+      div.innerHTML =
+        `<div class="br-top">` +
+          `<div><span class="br-idx">0${b.step}</span><span class="br-name">${b.name}</span></div>` +
+          `<span class="br-tag">${b.tag}</span>` +
+        `</div>` +
+        `<div class="br-metrics">` +
+          `<div class="m-inline"><span class="m-lab">Acc</span><span class="m-val">${b.acc}</span><span class="m-sub">${b.accRange}</span></div>` +
+          `<div class="m-inline"><span class="m-lab">AUC</span><span class="m-val">${b.auc}</span></div>` +
+        `</div>` +
+        `<div class="br-note"><span>${b.leftNote}</span><span>${b.rightNote}</span></div>`;
+      if (b.focusFamily) div.onclick = () => selectFamily(b.focusFamily);
+    }
+    list.appendChild(div);
+  }
+}
+
+function renderCaveatBox() {
+  const s = DATA.results.summary;
+  const cv = DATA.results.clean_variant;
+  const zr = cv.zero_recall_summary;
+  const c2 = cv.claude_attempts[1];
+  document.getElementById("cav-summary").innerHTML =
+    `All 10 runs knew Efron. No-sex: Claude <span class="mono">${s.claude.no_sex_auc_mean.toFixed(3)}</span>, Gemini <span class="mono">${s.gemini.auc_mean.toFixed(3)}</span>.`;
+
+  const rows = [
+    { name: "Claude 0-recall (2/3)", acc: pct1(zr.acc_mean), auc: zr.auc_mean.toFixed(3), hi: true },
+    { name: "Claude recall (1/3)", acc: pct1(c2.accuracy), auc: c2.auroc.toFixed(3), hi: false },
+    { name: "Gemini recall (3/3)", acc: pct1(cv.gemini_summary.acc_mean), auc: cv.gemini_summary.auc_mean.toFixed(3), hi: false },
+    { name: "Trained 7→8→1 (5s)", acc: pct1(cv.trained_mlp.acc_mean), auc: cv.trained_mlp.auc_mean.toFixed(3), hi: false },
+  ];
+  document.getElementById("cav-tbody").innerHTML = rows.map(r =>
+    `<tr class="${r.hi ? "hi" : ""}"><td>${r.name}</td><td class="num">${r.acc}</td><td class="num">${r.auc}</td></tr>`
+  ).join("");
+}
+
+// ---------- Controls & Synchronized Switching ----------
+function populateRunSelect() {
+  const sel = document.getElementById("run-select");
+  const list = DATA.models[S.graphFamily];
+  const curIdx = S.idx[S.graphFamily];
+  sel.innerHTML = list.map((m, i) => {
+    const shortTag = m.tag === "trained" ? `s${i}` : `#${i + 1}`;
+    return `<option value="${i}"${i === curIdx ? " selected" : ""}>${shortTag} · ${m.w1_nonzero}/80</option>`;
+  }).join("");
+}
+
+function selectFamily(fam) {
+  S.graphFamily = fam;
+  if (fam === "claude" || fam === "gemini") S.llmFamily = fam;
+  if (fam === "gemini" && S.idx.gemini === 0) {
+    S.pinned = { kind: "cell", h: 7, f: 8, col: 8, side: "left" };
+  } else if (fam === "claude" && S.idx.claude === 2) {
+    S.pinned = { kind: "cell", h: 6, f: 8, col: 8, side: "left" };
+  }
+  document.querySelectorAll("#family-seg button").forEach(b => b.classList.toggle("on", b.dataset.fam === fam));
+  populateRunSelect();
+  renderAll();
+}
+
+function setRevealStep(step) {
+  S.revealStep = Math.max(0, Math.min(5, step));
+  if (S.revealStep === 3) selectFamily("claude");
+  else if (S.revealStep === 4) selectFamily("gemini");
+  else if (S.revealStep === 5) selectFamily("trained");
+  else renderAll();
+}
+
+function renderAll() {
+  drawNetworkGraph();
+  drawMatrix(leftCanvas, activeLeftModel(), "left");
+  drawMatrix(rightCanvas, activeRightModel(), "right");
+  renderInspector();
+  renderScoreboard();
+}
+
+document.querySelectorAll("#family-seg button").forEach(btn => { btn.onclick = () => selectFamily(btn.dataset.fam); });
+document.getElementById("run-select").onchange = ev => { S.idx[S.graphFamily] = parseInt(ev.target.value, 10) || 0; renderAll(); };
+document.querySelectorAll("#scale-seg button").forEach(btn => {
+  btn.onclick = () => {
+    S.scaleMode = btn.dataset.scale;
+    document.querySelectorAll("#scale-seg button").forEach(b => b.classList.toggle("on", b.dataset.scale === S.scaleMode));
+    renderAll();
+  };
+});
+function zoomBy(factor) {
+  if (factor > 1 && S.pinned && S.pinned.h >= 0) {
+    const targetC = (S.pinned.col >= 0 ? S.pinned.col : 8) + 0.5;
+    const targetR = S.pinned.h + 0.5;
+    S.cx = S.cx + (targetC - S.cx) * 0.65;
+    S.cy = S.cy + (targetR - S.cy) * 0.65;
+  }
+  S.zoom *= factor;
+  clampCamera();
+  renderAll();
+}
+document.getElementById("btn-zoom-in").onclick = () => zoomBy(1.45);
+document.getElementById("btn-zoom-out").onclick = () => zoomBy(1 / 1.45);
+document.getElementById("btn-fit").onclick = () => { S.zoom = 1.0; S.cx = COLS / 2; S.cy = ROWS / 2; renderAll(); };
+document.getElementById("btn-next").onclick = () => setRevealStep(S.revealStep + 1);
+document.getElementById("btn-prev").onclick = () => setRevealStep(S.revealStep - 1);
+document.getElementById("btn-all").onclick = () => setRevealStep(5);
+
+function toggleModal(id) {
+  const el = document.getElementById(id);
+  const opening = !el.classList.contains("open");
+  document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+  if (opening) el.classList.add("open");
+  document.getElementById("btn-task").classList.toggle("on", document.getElementById("modal-task").classList.contains("open"));
+  document.getElementById("btn-cited").classList.toggle("on", document.getElementById("modal-cited").classList.contains("open"));
+}
+document.getElementById("btn-task").onclick = () => toggleModal("modal-task");
+document.getElementById("btn-cited").onclick = () => toggleModal("modal-cited");
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => toggleModal(b.dataset.close));
+document.querySelectorAll(".modal-backdrop").forEach(m => m.onclick = ev => { if (ev.target === m) toggleModal(m.id); });
+
+window.addEventListener("keydown", ev => {
+  if (ev.target.tagName === "SELECT" || ev.target.tagName === "INPUT") return;
+  if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") { ev.preventDefault(); setRevealStep(S.revealStep + 1); }
+  else if (ev.key === "ArrowLeft" || ev.key === "PageUp") { ev.preventDefault(); setRevealStep(S.revealStep - 1); }
+  else if (ev.key === "a" || ev.key === "A") { setRevealStep(5); }
+  else if (ev.key === "1") { selectFamily("claude"); }
+  else if (ev.key === "2") { selectFamily("gemini"); }
+  else if (ev.key === "3") { selectFamily("trained"); }
+  else if (ev.key === "s" || ev.key === "S") {
+    S.scaleMode = S.scaleMode === "impact" ? "raw" : "impact";
+    document.querySelectorAll("#scale-seg button").forEach(b => b.classList.toggle("on", b.dataset.scale === S.scaleMode));
+    renderAll();
+  }
+  else if (ev.key === "0") { S.zoom = 1.0; S.cx = COLS / 2; S.cy = ROWS / 2; renderAll(); }
+  else if (ev.key === "+" || ev.key === "=") { zoomBy(1.35); }
+  else if (ev.key === "-") { zoomBy(1 / 1.35); }
+  else if (ev.key === "t" || ev.key === "T") { toggleModal("modal-task"); }
+  else if (ev.key === "c" || ev.key === "C") { toggleModal("modal-cited"); }
+  else if (ev.key === "f" || ev.key === "F") {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  }
+  else if (ev.key === "Escape") {
+    const anyModal = document.querySelector(".modal-backdrop.open");
+    if (anyModal) { toggleModal(anyModal.id); return; }
+    S.revealStep = 0; S.zoom = 1.0; S.cx = COLS / 2; S.cy = ROWS / 2;
+    selectFamily("claude");
+  }
+});
+
+// Hydrate prompts, fit stage & initial render
+document.getElementById("prompt-main").textContent = DATA.prompts.main;
+document.getElementById("prompt-clean").textContent = DATA.prompts.clean;
+drawRamp();
+renderCaveatBox();
+fitStage();
+selectFamily(S.graphFamily);
+window.addEventListener("resize", () => { fitStage(); renderAll(); });
+</script>
+</body>
+</html>

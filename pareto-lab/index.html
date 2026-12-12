@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Experiment Tree &amp; Pareto Frontier Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0a'/%3E%3Cpath d='M7 24 L15 16 L20 19 L26 8' fill='none' stroke='%23ffd45c' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26' cy='8' r='2.6' fill='%236fcf97'/%3E%3C/svg%3E">
+  <script>
+    try {
+      if (window.self !== window.top) document.documentElement.classList.add('is-embedded');
+    } catch (e) {
+      document.documentElement.classList.add('is-embedded');
+    }
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="back-link" href="../deck/" title="Return to slide deck">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Back to Slides</span>
+        </a>
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div class="brand-copy">
+            <h1>Experiment Tree &amp; Pareto Lab</h1>
+            <p class="brand-sub" id="track-meta"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="seg-group" role="tablist" aria-label="Research Track">
+          <button class="seg-btn" id="btn-trackA" data-track="trackA" role="tab" aria-selected="true">
+            <span class="key-pill">A</span>
+            <span>Prompt &amp; Verify</span>
+          </button>
+          <button class="seg-btn" id="btn-trackB" data-track="trackB" role="tab" aria-selected="false">
+            <span class="key-pill">B</span>
+            <span>Weights vs Training</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="seg-group" role="tablist" aria-label="View Mode">
+          <button class="seg-btn" id="btn-view-tree" data-view="tree" role="tab" aria-selected="true">
+            <span class="key-pill">1</span>
+            <span>Tree</span>
+          </button>
+          <button class="seg-btn" id="btn-view-frontier" data-view="frontier" role="tab" aria-selected="false">
+            <span class="key-pill">2</span>
+            <span>Frontier</span>
+          </button>
+          <button class="seg-btn" id="btn-view-table" data-view="table" role="tab" aria-selected="false">
+            <span class="key-pill">3</span>
+            <span>Table</span>
+          </button>
+        </div>
+        <button class="ghost-btn" id="btn-skills" type="button" title="How to automate this loop with research + experiment skills">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M8 7v4M8 4.8h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span class="skills-label">Skills Loop</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Stage + Node Inspector -->
+    <div class="workspace">
+      <main class="stage-pane" id="stage-pane" aria-live="polite"></main>
+
+      <aside class="inspector-pane" id="inspector-pane" aria-label="Experiment Node Inspector">
+        <div class="inspector-inner" id="inspector-content"></div>
+      </aside>
+      <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+    </div>
+
+    <!-- Bottom Research Loop Simulator Bar -->
+    <footer class="sim-bar" aria-label="Research Loop Simulator">
+      <div class="sim-steps" id="sim-steps" role="group" aria-label="Research progression steps"></div>
+      <div class="sim-feed" id="sim-feed"></div>
+      <div class="sim-actions">
+        <button class="sim-nav-btn" id="btn-prev-step" type="button" title="Previous research step (←)" aria-label="Previous research step">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10 3.5L5.5 8 10 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="sim-cta-btn" id="btn-next-step" type="button" title="Run next hypothesis step (→)">
+          <span class="sim-cta-icon" id="sim-cta-icon" aria-hidden="true">▶</span>
+          <span id="sim-cta-label">Run Next Hypothesis</span>
+          <span class="key-pill key-pill-dark">→</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Interactive Tooltip (Frontier View) -->
+  <div class="chart-tooltip" id="chart-tooltip" role="tooltip" aria-hidden="true"></div>
+
+  <!-- Skills Loop Modal -->
+  <div class="modal-overlay" id="skills-modal" role="dialog" aria-modal="true" aria-labelledby="skills-modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">AUTOMATE THE LOOP</span>
+          <h2 id="skills-modal-title">Research + Experiment-Tree Skills</h2>
+        </div>
+        <button class="icon-close" id="btn-close-skills" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="modal-intro">
+        Every win on this dashboard came from the exact same loop — whether tuning a prompt or compiling neural weights. Isolate one idea per git branch, run one fixed evaluation contract, kill regressions honestly, and push the Pareto frontier.
+      </p>
+      <div class="loop-grid">
+        <div class="loop-step">
+          <span class="loop-num">01</span>
+          <h3>Freeze the Baseline &amp; Audit Eval</h3>
+          <p>Lock one command and check your answer key first (Track A caught 2/3 broken questions on run 1).</p>
+          <code>exp init --run-command 'eval.py' --metric score</code>
+        </div>
+        <div class="loop-step">
+          <span class="loop-num">02</span>
+          <h3>Branch One Hypothesis</h3>
+          <p>Every idea lives on its own branch <code>exp/&lt;slug&gt;</code> — never mix two edits in one run.</p>
+          <code>exp create --parent e7 --title "+4 verify rules"</code>
+        </div>
+        <div class="loop-step">
+          <span class="loop-num">03</span>
+          <h3>Measure vs Parent &amp; Kill Failures</h3>
+          <p>Log score, latency, cost, and statistical noise. Kill regressions (<code>e9: −30.0</code>) and audit recall (<code>w6</code>).</p>
+          <code>exp run e8 e9 &amp;&amp; exp tree</code>
+        </div>
+        <div class="loop-step">
+          <span class="loop-num">04</span>
+          <h3>Promote the Pareto Winner</h3>
+          <p>Inspect the Tree, Frontier, and Table together. Ship what improves accuracy without wasting compute.</p>
+          <code>exp view   # Tree | Frontier | Table</code>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="mono-muted">Shortcuts: <kbd>1</kbd> Tree · <kbd>2</kbd> Frontier · <kbd>3</kbd> Table · <kbd>A</kbd>/<kbd>B</kbd> Track · <kbd>←</kbd>/<kbd>→</kbd> Step loop</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
