@@ -412,7 +412,7 @@
         <path class="u-curve" d="M265,280 C400,520 640,560 960,560 C1280,560 1520,520 1655,280" fill="none" stroke="#f3efe7" stroke-width="7" stroke-linecap="round"/>
       </svg>
       <div class="dim u-dim" style="left:468px;top:645px;width:982px;height:90px"></div>
-      <p class="t l title-l" style="left:170px;top:110px">Law 3 · U-Shaped Attention</p>
+      <p class="t l title-l u-title" style="left:170px;top:110px">Law 3 · U-Shaped Attention</p>
       <p class="t axis yaxis u-ylab" style="left:180px;top:430px">attention</p>
       <p class="t axis" style="left:330px;top:785px">first</p>
       <p class="t axis" style="left:960px;top:785px">middle</p>
@@ -424,7 +424,7 @@
       <span class="fragment step" data-fragment-index="0"></span>
       <span class="fragment step" data-fragment-index="1"></span>
       <span class="fragment step" data-fragment-index="2"></span>
-      <aside class="notes">9:30–10:15 (45s) · Start and end get attention; middle fades. Next slide: measured Qwen2.5 recall + attention sink.</aside>
+      <aside class="notes">9:30–10:15 (45s) · Opens on just the graph. Start and end get attention; middle fades. Last click: the sentence + "Law 3 · U-Shaped Attention" headline together. Next slide: measured Qwen2.5 recall + attention sink.</aside>
     </section>
 
     <!-- 13 · EMBEDDED DEMO 4: U-Shaped Attention — Tub → Tip → Needle → Ask twice (10:15–11:05) -->
@@ -441,27 +441,6 @@
       </div>
       <iframe class="embed-frame" title="U-Shaped Attention — Tub, Tip, Needle, Ask twice" loading="lazy"></iframe>
       <aside class="notes">10:15–11:05 (50s) · The clicker drives the demo (7 beats, → each). 1) Tub: words pour in, the red fact lands in the middle. 2) Tip: the tub folds into measured attention per slice — start 1.6×, middle ~0.1×, end 8.2×; token 0 is the sink (35.7%). 3) Flick: the fact slides to the end and rides up. 4) Needle at 0%: 2.22×. 5) At 50%: 0.51× — less than its fair share. 6) At 100%: 3.79×; the line is the 11 measured points, no fitted curve. 7) Ask twice: middle recall 8/10 → 10/10 (fact at 50%, in my test). → on the last beat returns to the deck.</aside>
-    </section>
-
-    <!-- 13b · Takeaway: Law 3 · U-Shaped Attention (11:05–11:15) -->
-    <section class="abs" data-u-final>
-      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
-        <g class="u-axis"></g>
-        <g class="u-glow"></g>
-        <g class="u-cells"></g>
-        <path class="u-curve" d="M265,280 C400,520 640,560 960,560 C1280,560 1520,520 1655,280" fill="none" stroke="#f3efe7" stroke-width="7" stroke-linecap="round"/>
-      </svg>
-      <div class="dim u-dim" style="left:468px;top:645px;width:982px;height:90px"></div>
-      <p class="t l title-l" style="left:170px;top:110px">Law 3 · U-Shaped Attention</p>
-      <p class="t axis yaxis" style="left:180px;top:430px">attention</p>
-      <p class="t axis" style="left:330px;top:785px">first</p>
-      <p class="t axis" style="left:960px;top:785px">middle</p>
-      <p class="t axis" style="left:1590px;top:785px">last</p>
-      <p class="t ann" style="left:330px;top:235px;color:#6fcf97">remembered</p>
-      <p class="t ann" style="left:1590px;top:235px;color:#6fcf97">remembered</p>
-      <p class="t ann" style="left:960px;top:470px;color:#ff6f61">lost in the middle</p>
-      <p class="t" style="left:960px;top:925px;font-size:62px">Put critical instructions at the <span class="hl">start</span> and repeat key constraints at the <span class="hl">end</span>.</p>
-      <aside class="notes">11:05–11:15 (10s) · Back to Law 3 after the demo: start and end get the attention, the middle gets lost — so put critical instructions first and repeat key constraints last.</aside>
     </section>
 
     <!-- 14 · The Bridge: 50-60% Prompting vs 40% Model Engineering (10:55–11:55) -->
@@ -896,22 +875,17 @@ Reveal.initialize({
   Kit.steps(slide, tl);
 })();
 
-// Slide 12: Law 3 — U-Shaped Attention (GSAP + Rough.js); the takeaway slide after the demo reuses the same drawing, fully shown.
-const drawU = slide => {
+// Slide 12: Law 3 — U-Shaped Attention (GSAP + Rough.js)
+(() => {
+  const slide = document.querySelector('[data-u]');
   const k = Kit.sketch(slide);
-  const q = c => slide.querySelector(c);
+  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
   q('.u-axis').appendChild(k.rc.line(230, 620, 230, 250, Kit.O(1001)));
   for (let i = 0; i < 20; i++) q('.u-cells').appendChild(k.rc.rectangle(263 + i * 70, 650, 64, 80, Kit.O(1010 + i, { strokeWidth: 2.5 })));
   [0, 1, 2, 17, 18, 19].forEach((i, n) => q('.u-glow').appendChild(k.rc.rectangle(263 + i * 70, 650, 64, 80,
     { stroke: 'none', fill: 'rgba(255,212,92,0.45)', fillStyle: 'solid', roughness: 1, seed: 1040 + n })));
-};
-drawU(document.querySelector('[data-u-final]'));
-(() => {
-  const slide = document.querySelector('[data-u]');
-  drawU(slide);
-  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
   const curve = q('.u-curve'), glow = q('.u-glow'), dim = q('.u-dim');
-  gsap.set([glow, dim, q('.u-ylab'), q('.u-lost'), q('.u-cap'), ...qa('.u-rem')], { autoAlpha: 0 });
+  gsap.set([glow, dim, q('.u-title'), q('.u-ylab'), q('.u-lost'), q('.u-cap'), ...qa('.u-rem')], { autoAlpha: 0 });
   gsap.set(curve, { drawSVG: '0%' });
   const tl = gsap.timeline({ paused: true })
     .addLabel('s0')
@@ -921,7 +895,7 @@ drawU(document.querySelector('[data-u-final]'));
     .to([glow, dim], { autoAlpha: 1, duration: 0.4 })
     .to([q('.u-lost'), ...qa('.u-rem')], { autoAlpha: 1, duration: 0.3 })
     .addLabel('s2')
-    .to(q('.u-cap'), { autoAlpha: 1, duration: 0.35 })
+    .to([q('.u-title'), q('.u-cap')], { autoAlpha: 1, duration: 0.35 })
     .addLabel('s3');
   Kit.steps(slide, tl);
 })();
