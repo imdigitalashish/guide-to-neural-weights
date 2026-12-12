@@ -18,7 +18,8 @@
         <span class="fill-badge" id="fill-badge">0% full</span>
       </div>
       <div class="head-actions">
-        <button class="btn" id="btn-compact" type="button" title="Summarize history (C)">Compact</button>
+        <button class="btn btn-icon" id="btn-sound" type="button" title="Toggle sound (M)" aria-pressed="true">🔊 Sound</button>
+        <button class="btn" id="btn-compact" type="button" title="Run /compact (C)">/compact</button>
         <button class="btn btn-ghost" id="btn-reset" type="button" title="Start fresh (R)">New Chat</button>
       </div>
     </header>
@@ -65,9 +66,10 @@
         <button class="chip" type="button" data-prompt="file">Paste a big file</button>
         <button class="chip" type="button" data-prompt="Fix the score bug">Fix the score bug</button>
         <button class="chip" type="button" data-prompt="Add levels, sound, and leaderboard">Add levels &amp; sound</button>
+        <button class="chip chip-cmd" type="button" data-prompt="/compact">/compact</button>
       </div>
       <form class="input-row" id="chat-form" autocomplete="off">
-        <input id="chat-input" type="text" placeholder="Type a message..." aria-label="Message">
+        <input id="chat-input" type="text" placeholder="Type a message or /compact..." aria-label="Message">
         <button class="send-btn" type="submit">Send</button>
       </form>
     </div>
