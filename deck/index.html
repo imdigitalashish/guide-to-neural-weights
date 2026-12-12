@@ -41,58 +41,15 @@
 .reveal .qr-card .qr-cap { margin: 16px 0 0; font-size: 36px; line-height: 1.1; color: #ffd45c; font-weight: 700; }
 .reveal .qr-card .qr-sub { margin: 6px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; color: #a8a398; }
 
-/* Opening Hook: live Riemann Zeta visualization + authentic quote cards */
-.reveal .slides section.hook-slide { padding: 54px 100px 44px; height: 1080px; box-sizing: border-box; }
-.reveal .hook-title { font-size: 92px; margin: 0 0 26px; line-height: 1; }
-.reveal .hook-grid { display: grid; grid-template-columns: 1.18fr 0.82fr; gap: 40px; height: 740px; align-items: stretch; }
-.reveal .hook-left { display: grid; grid-template-rows: 340px 1fr; gap: 20px; }
-.reveal .zeta-card {
-  position: relative; background: #101114; border: 1px solid #27272a; border-radius: 16px;
-  padding: 16px 20px; display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: center;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+/* Opening hook: real X post screenshots */
+.reveal .slides section.tw-slide { padding: 0; height: 1080px; }
+.reveal .tweet-shot {
+  position: absolute; margin: 0; max-width: none; max-height: none; border-radius: 22px;
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.07);
 }
-.reveal .zeta-canvas { width: 100%; height: 296px; display: block; border-radius: 10px; background: #09090b; border: 1px solid #1f2026; }
-.reveal .zeta-meta { display: flex; flex-direction: column; gap: 10px; }
-.reveal .zeta-badge { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; color: #6fcf97; letter-spacing: 0.04em; text-transform: uppercase; }
-.reveal .zeta-eq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 24px; color: #f3efe7; font-weight: 600; margin: 0; }
-.reveal .zeta-t { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; color: #ffd45c; margin: 0; }
-.reveal .zeta-zeros { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.reveal .zeta-zeros span {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px;
-  padding: 3px 8px; border-radius: 6px; background: #18181b; border: 1px solid #27272a; color: #71717a;
-  transition: all 0.25s ease;
-}
-.reveal .zeta-zeros span.hit { color: #0a0a0a; background: #ffd45c; border-color: #ffd45c; font-weight: 700; }
-.reveal .quote-stack { display: grid; grid-template-columns: 1fr; gap: 14px; }
-.reveal .q-card {
-  background: #111114; border: 1px solid #27272a; border-radius: 14px; padding: 15px 20px;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-}
-.reveal .q-card.featured { border-color: rgba(255, 212, 92, 0.45); background: linear-gradient(135deg, #141310 0%, #111114 100%); }
-.reveal .q-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
-.reveal .q-author { font-size: 20px; font-weight: 700; color: #f3efe7; }
-.reveal .q-handle { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; color: #a8a398; }
-.reveal .q-body { font-size: 21px; line-height: 1.32; color: #e4e4e7; margin: 0; }
-.reveal .q-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; color: #6fcf97; margin: 7px 0 0; }
-.reveal .q-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-
-.reveal .hook-right {
-  background: #111114; border: 1.5px solid rgba(255, 111, 97, 0.45); border-radius: 16px;
-  padding: 28px 30px; display: flex; flex-direction: column; justify-content: space-between;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-}
-.reveal .hook-right .hr-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; color: #ff6f61; text-transform: uppercase; letter-spacing: 0.06em; }
-.reveal .mock-chat { display: flex; flex-direction: column; gap: 16px; margin: 18px 0; }
-.reveal .mc-msg { padding: 14px 18px; border-radius: 12px; font-size: 22px; line-height: 1.35; }
-.reveal .mc-user { background: #1d2433; border: 1px solid #2e3b55; color: #f3efe7; align-self: flex-end; max-width: 90%; }
-.reveal .mc-ai { background: #18181b; border: 1px solid #27272a; color: #d4d4d8; align-self: flex-start; max-width: 92%; }
-.reveal .mc-err {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 19px; line-height: 1.4;
-  background: rgba(255, 111, 97, 0.1); border: 1px solid rgba(255, 111, 97, 0.4);
-  color: #ff8c82; padding: 14px 16px; border-radius: 10px;
-}
-.reveal .hr-cap { font-family: "Caveat", cursive; font-size: 56px; font-weight: 700; line-height: 1.06; color: #f3efe7; margin: 0; }
-.reveal .hook-foot { text-align: center; font-size: 64px; font-weight: 700; margin: 22px 0 0; }
+.reveal .tw-title { position: absolute; margin: 0; font-size: 128px; line-height: 1.02; }
+.reveal .tw-line { position: absolute; margin: 0; font-size: 78px; font-weight: 700; line-height: 1.12; }
+.reveal .tw-label { position: absolute; margin: 0; font-size: 72px; font-weight: 700; line-height: 1; text-align: center; }
 
 /* Sketch slides */
 .reveal .slides section.abs { padding: 0; height: 1080px; }
@@ -213,65 +170,29 @@
       <aside class="notes">0:00–0:30 (30s) · Welcome DevFest Nagpur! Tell the room: scan the QR right now so you can tap through every single experiment live on your phone as we go. 22 minutes, zero filler, straight from prompts to neural weights.</aside>
     </section>
 
-    <!-- 2 · Hook: Live Riemann Zeta Visualization + Real Quote Cards vs Us (0:30–1:30) -->
-    <section class="hook-slide" data-hook>
-      <h2 class="hook-title">Have you ever wondered…</h2>
-      <div class="hook-grid">
-        <div class="hook-left">
-          <div class="zeta-card">
-            <canvas class="zeta-canvas" id="zeta-canvas" width="540" height="320"></canvas>
-            <div class="zeta-meta">
-              <span class="zeta-badge">● Live Math · Critical Line Re(s) = ½</span>
-              <p class="zeta-eq">ζ(½ + i·t) = 0</p>
-              <p class="zeta-t" id="zeta-t">t = 0.000 · zeros hit: 0/8</p>
-              <div class="zeta-zeros" id="zeta-zeros">
-                <span>14.13</span><span>21.02</span><span>25.01</span><span>30.42</span>
-                <span>32.94</span><span>37.59</span><span>40.92</span><span>43.33</span>
-              </div>
-            </div>
-          </div>
-          <div class="quote-stack">
-            <div class="q-card featured">
-              <div class="q-head">
-                <span class="q-author">Levent Alpöge · Anthropic</span>
-                <span class="q-handle">Nov 20, 2026 · Lean 4</span>
-              </div>
-              <p class="q-body">“I believe I have, working with Claude, discovered a proof of the Riemann Hypothesis.”</p>
-              <p class="q-sub">Lean FRO &amp; Mathlib: “We hereby certify that both the statement and the proof… are correct.”</p>
-            </div>
-            <div class="q-row2">
-              <div class="q-card">
-                <div class="q-head">
-                  <span class="q-author">LEAP 71 · Noyron AI</span>
-                  <span class="q-handle">Aerospace</span>
-                </div>
-                <p class="q-body">AI-designed 3D-printed cryogenic aerospike rocket engine — built in weeks, hot-fired on first try.</p>
-              </div>
-              <div class="q-card">
-                <div class="q-head">
-                  <span class="q-author">NASA Ames · ExoMiner</span>
-                  <span class="q-handle">arXiv:2111.10009</span>
-                </div>
-                <p class="q-body">Deep neural net validated <strong>301 new exoplanets</strong> from Kepler light curves at 99% precision.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+    <!-- 2 · Hook A: Riemann Hypothesis (real X posts) (0:30–1:00) -->
+    <section class="tw-slide">
+      <h2 class="tw-title" style="left:130px;top:150px">Have you ever<br>wondered…</h2>
+      <p class="tw-line" style="left:130px;top:470px;width:860px">why some people are solving the <span class="hl">Riemann Hypothesis</span>?</p>
+      <img class="tweet-shot" src="assets/tweets/rh-kimmonismus.png" alt="X post by @kimmonismus: Anthropic mathematician Levent Alpöge says he has proven the Riemann Hypothesis, open for 167 years, working with Claude" style="left:1060px;top:80px;height:920px">
+      <img class="tweet-shot fragment" src="assets/tweets/alpoge-abc.png" alt="X post by Levent Alpöge (@__alpoge__): a couple days after GRH, abc, effective Roth, effective Mordell and Vojta, heavily using Claude" style="left:300px;top:610px;width:660px;transform:rotate(-2.5deg)">
+      <aside class="notes">0:30–1:00 (30s) · "Have you ever wondered why some people are solving the Riemann Hypothesis?" Nov 20, 2026: Levent Alpöge (Anthropic) posted a Lean proof of RH made with Claude; the Lean FRO and Mathlib certified the Lean statement and proof a day later; the Clay Institute is still evaluating, so say "machine-checked", not "officially accepted". Press → for his own post a couple of days later: abc, effective Roth, effective Mordell, Vojta, "heavily heavily using Claude".</aside>
+    </section>
 
-        <div class="hook-right fragment" data-fragment-index="0">
-          <span class="hr-tag">Meanwhile, some of us…</span>
-          <div class="mock-chat">
-            <div class="mc-msg mc-user">Build me a working game from my idea</div>
-            <div class="mc-msg mc-ai">Sure! Here is your complete game…</div>
-            <div class="mc-err">Uncaught ReferenceError: startGame is not defined<br>▶ Canvas: 0×0 · Blank white screen</div>
-            <div class="mc-msg mc-user">Fix it please 😭</div>
-            <div class="mc-msg mc-ai">You're absolutely right! Let me rewrite everything…</div>
-          </div>
-          <p class="hr-cap">Can't even ship one working game or project out of our mind.</p>
-        </div>
-      </div>
-      <p class="hook-foot fragment" data-fragment-index="1">Why the gap? <span class="hl">Let's dig into the mechanism.</span></p>
-      <aside class="notes">0:30–1:30 (60s) · Point at the live Riemann ζ(1/2 + it) spiral hitting exact non-trivial zeros on the critical line + real quotes: Levent Alpöge (Nov 20, 2026; Lean FRO/Mathlib certified the Lean check, Clay Math Institute evaluating unhurriedly), LEAP 71's hot-fired AI aerospike rocket engine, and NASA ExoMiner's 301 validated exoplanets. Press → for the relatable "You're absolutely right! Blank white screen" contrast!</aside>
+    <!-- 3 · Hook B: rockets and planets (real X posts) (1:00–1:20) -->
+    <section class="tw-slide">
+      <p class="tw-label" style="left:250px;top:70px;width:640px">designing rocket engines</p>
+      <img class="tweet-shot" src="assets/tweets/vixhal-rocket.png" alt="X post by @TheVixhal: This rocket engine wasn't designed by humans, but by AI, created using Noyron by LEAP 71" style="left:250px;top:150px;height:860px">
+      <p class="tw-label fragment" data-fragment-index="0" style="left:1030px;top:70px;width:640px">finding new planets</p>
+      <img class="tweet-shot fragment" data-fragment-index="0" src="assets/tweets/anthropic-dwarf-planet.png" alt="X post by Anthropic: using Claude, PhD student Nolan Koblischke found a new dwarf planet candidate hidden in public telescope data" style="left:1000px;top:150px;height:860px">
+      <aside class="notes">1:00–1:20 (20s) · "…designing rocket engines…" (LEAP 71's Noyron: a physics-based engineering AI, not a chatbot) "…and finding new planets, sitting at a computer." (Dec 9, 2026: PhD student Nolan Koblischke found a dwarf planet candidate in public TESS data using Claude.)</aside>
+    </section>
+
+    <!-- 4 · Hook C: and some of us… (1:20–1:30) -->
+    <section>
+      <h2 class="statement">And some of us…</h2>
+      <p class="question fragment">can't even build <span class="bad">one working game</span> out of our own mind.</p>
+      <aside class="notes">1:20–1:30 (10s) · Land the contrast, pause for the laugh, then straight into "The short answer."</aside>
     </section>
 
     <!-- 3 · Mechanism & Short Answer (1:30–2:30) -->
@@ -793,152 +714,6 @@ Reveal.initialize({
   });
   Reveal.on('ready', syncEmbeds);
   Reveal.on('slidechanged', syncEmbeds);
-})();
-
-// Slide 2: Live animated Riemann Zeta ζ(1/2 + it) critical-line spiral (real zeros via Euler-Maclaurin)
-(() => {
-  const slide = document.querySelector('[data-hook]');
-  const canvas = document.getElementById('zeta-canvas');
-  const tLabel = document.getElementById('zeta-t');
-  const zeroSpans = [...document.querySelectorAll('#zeta-zeros span')];
-  if (!slide || !canvas) return;
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  const ZEROS = [14.134725, 21.022040, 25.010858, 30.424876, 32.935062, 37.586178, 40.918719, 43.327073];
-
-  // Exact-to-visual-precision ζ(1/2 + i*t) using alternating Dirichlet eta + Borwein acceleration (n = 18)
-  const N = 18;
-  const d = new Float64Array(N + 1);
-  // Precompute Borwein coefficients d_k = n * sum_{i=0}^k ((n+i-1)! * 4^i) / ((n-i)! * (2i)!)
-  const fact = [1];
-  for (let i = 1; i <= 2 * N + 2; i++) fact[i] = fact[i - 1] * i;
-  let running = 0;
-  for (let i = 0; i <= N; i++) {
-    running += (N * fact[N + i - 1 >= 0 ? N + i - 1 : 0] * Math.pow(4, i)) / (fact[N - i] * fact[2 * i]);
-    d[i] = running;
-  }
-  const dn = d[N];
-
-  function zetaHalf(t) {
-    // η(s) = (1 / d_n) * sum_{k=0}^{n-1} (-1)^k (d_n - d_k) / (k+1)^s
-    let er = 0, ei = 0;
-    for (let k = 0; k < N; k++) {
-      const m = k + 1;
-      const coeff = ((k & 1) ? -1 : 1) * (dn - d[k]) / Math.sqrt(m);
-      const ang = -t * Math.log(m);
-      er += coeff * Math.cos(ang);
-      ei += coeff * Math.sin(ang);
-    }
-    er /= dn; ei /= dn;
-    // ζ(s) = η(s) / (1 - 2^(1 - s)), with 1 - s = 1/2 - it
-    const r2 = Math.SQRT2;
-    const a2 = -t * Math.LN2;
-    const dr = 1 - r2 * Math.cos(a2);
-    const di = -r2 * Math.sin(a2);
-    const denom = dr * dr + di * di;
-    return [(er * dr + ei * di) / denom, (ei * dr - er * di) / denom];
-  }
-
-  // Precompute dense points for t in [0.2, 45.2]
-  const TMAX = 45.2, STEPS = 1800;
-  const pts = [];
-  for (let i = 0; i <= STEPS; i++) {
-    const t = 0.2 + (i / STEPS) * (TMAX - 0.2);
-    const [re, im] = zetaHalf(t);
-    pts.push([t, re, im]);
-  }
-
-  const cx = W * 0.42, cy = H * 0.50, scale = 58;
-  let progress = 0, raf = 0, lastTs = 0;
-
-  function render(ts) {
-    if (Reveal.getCurrentSlide() !== slide) { raf = 0; return; }
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(0.05, (ts - lastTs) / 1000);
-    lastTs = ts;
-    progress = (progress + dt * 0.068) % 1.08;
-    const frac = Math.min(1, progress);
-    const idx = Math.max(1, Math.floor(frac * STEPS));
-    const curT = pts[idx][0];
-
-    ctx.clearRect(0, 0, W, H);
-    // Subtle axes + origin crosshair
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, cy); ctx.lineTo(W, cy);
-    ctx.moveTo(cx, 0); ctx.lineTo(cx, H);
-    ctx.stroke();
-
-    // Origin glow (ζ = 0)
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 212, 92, 0.25)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffd45c';
-    ctx.fill();
-
-    // Draw trailing spiral (fading tail for crisp clarity)
-    const startIdx = Math.max(0, idx - 650);
-    for (let i = startIdx + 1; i <= idx; i++) {
-      const age = (i - startIdx) / Math.max(1, idx - startIdx);
-      const [, r0, i0] = pts[i - 1];
-      const [, r1, i1] = pts[i];
-      ctx.strokeStyle = age > 0.85
-        ? `rgba(255, 212, 92, ${(0.45 + 0.55 * age).toFixed(2)})`
-        : `rgba(111, 207, 151, ${(0.08 + 0.55 * age).toFixed(2)})`;
-      ctx.lineWidth = age > 0.85 ? 2.6 : 1.5;
-      ctx.beginPath();
-      ctx.moveTo(cx + r0 * scale, cy - i0 * scale);
-      ctx.lineTo(cx + r1 * scale, cy - i1 * scale);
-      ctx.stroke();
-    }
-
-    // Current head dot
-    const [, cr, ci] = pts[idx];
-    const hx = cx + cr * scale, hy = cy - ci * scale;
-    const distOrigin = Math.hypot(cr, ci);
-    if (distOrigin < 0.22) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, 18 * (1 - distOrigin / 0.22) + 4, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(255, 212, 92, 0.9)';
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-
-    // Axis labels
-    ctx.fillStyle = '#71717a';
-    ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('Re ζ', W - 44, cy - 8);
-    ctx.fillText('Im ζ', cx + 8, 18);
-    ctx.fillStyle = '#ffd45c';
-    ctx.fillText('(0, 0)', cx + 9, cy + 16);
-
-    let hits = 0;
-    ZEROS.forEach((z, i) => {
-      const hit = curT >= z;
-      if (hit) hits++;
-      if (zeroSpans[i]) zeroSpans[i].classList.toggle('hit', hit);
-    });
-    if (tLabel) tLabel.textContent = `t = ${curT.toFixed(2)} · zeros hit: ${hits}/8`;
-
-    raf = requestAnimationFrame(render);
-  }
-
-  const start = () => {
-    if (Reveal.getCurrentSlide() === slide && !raf) {
-      lastTs = 0;
-      raf = requestAnimationFrame(render);
-    }
-  };
-  Reveal.on('ready', start);
-  Reveal.on('slidechanged', start);
 })();
 
 // Slide 5: Hand-drawn Yes/No flowchart
