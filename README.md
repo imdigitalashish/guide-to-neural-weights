@@ -2,11 +2,12 @@
 
 A 22-minute interactive talk by Ashish Kumar Verma (`@imdigitalashish`) for DevFest Nagpur 2026 (13 Dec 2026).
 
-Six interactive demos are embedded directly inside the reveal.js slide deck and run 100% statically — both hosted on GitHub Pages for the live audience and offline on stage via `./serve.sh`.
+Seven interactive demos are embedded directly inside the reveal.js slide deck and run 100% statically — both hosted on GitHub Pages for the live audience and offline on stage via `./serve.sh`.
 
 ## Live Deck & Embedded Interactive Apps
 
-- **Slides (`deck/`)**: Reveal.js 1920×1080 deck with 6 apps embedded as interactive slides
+- **Slides (`deck/`)**: Reveal.js 1920×1080 deck with 7 apps embedded as interactive slides
+- **Brain Lab (`brain-lab/`)**: A 3D brain sculpted from real Qwen3.5-0.8B weights with a live local chat; lift layer 14's `down_proj` block, apply ×−3 and Paris becomes Marseille. Run `./brain-lab/start.sh` (http://127.0.0.1:8790)
 - **Chat API ↔ Context Visualizer (`chat-context/`)**: Split-screen Chat UI + live `POST /v1/chat/completions` token window
 - **Dumb Zone Context Meter (`dumb-zone/`)**: 193 measured Codex CLI sessions + NoLiMa accuracy drop + Compact / Fresh chat
 - **Zamana Embedding Atlas (`embedding-atlas/`)**: 1,712,847 real Zamana product-image embeddings in 3D t-SNE across 51 categories (Three.js + DuckDB-Wasm); a static build of [zamana-embedding-atlas](https://github.com/imdigitalashish/zamana-embedding-atlas)
