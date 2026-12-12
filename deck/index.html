@@ -444,10 +444,24 @@
     </section>
 
     <!-- 13b · Takeaway: Law 3 · U-Shaped Attention (11:05–11:15) -->
-    <section class="abs">
+    <section class="abs" data-u-final>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="u-axis"></g>
+        <g class="u-glow"></g>
+        <g class="u-cells"></g>
+        <path class="u-curve" d="M265,280 C400,520 640,560 960,560 C1280,560 1520,520 1655,280" fill="none" stroke="#f3efe7" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <div class="dim u-dim" style="left:468px;top:645px;width:982px;height:90px"></div>
       <p class="t l title-l" style="left:170px;top:110px">Law 3 · U-Shaped Attention</p>
-      <p class="t wrap" style="left:960px;top:560px;width:1500px;font-size:104px;line-height:1.15">Put critical instructions at the <span class="hl">start</span> and repeat key constraints at the <span class="hl">end</span>.</p>
-      <aside class="notes">11:05–11:15 (10s) · The rule the demo just proved: start and end get the attention, the middle gets lost — so put critical instructions first and repeat key constraints last.</aside>
+      <p class="t axis yaxis" style="left:180px;top:430px">attention</p>
+      <p class="t axis" style="left:330px;top:785px">first</p>
+      <p class="t axis" style="left:960px;top:785px">middle</p>
+      <p class="t axis" style="left:1590px;top:785px">last</p>
+      <p class="t ann" style="left:330px;top:235px;color:#6fcf97">remembered</p>
+      <p class="t ann" style="left:1590px;top:235px;color:#6fcf97">remembered</p>
+      <p class="t ann" style="left:960px;top:470px;color:#ff6f61">lost in the middle</p>
+      <p class="t" style="left:960px;top:925px;font-size:62px">Put critical instructions at the <span class="hl">start</span> and repeat key constraints at the <span class="hl">end</span>.</p>
+      <aside class="notes">11:05–11:15 (10s) · Back to Law 3 after the demo: start and end get the attention, the middle gets lost — so put critical instructions first and repeat key constraints last.</aside>
     </section>
 
     <!-- 14 · The Bridge: 50-60% Prompting vs 40% Model Engineering (10:55–11:55) -->
@@ -882,15 +896,20 @@ Reveal.initialize({
   Kit.steps(slide, tl);
 })();
 
-// Slide 12: Law 3 — U-Shaped Attention (GSAP + Rough.js)
-(() => {
-  const slide = document.querySelector('[data-u]');
+// Slide 12: Law 3 — U-Shaped Attention (GSAP + Rough.js); the takeaway slide after the demo reuses the same drawing, fully shown.
+const drawU = slide => {
   const k = Kit.sketch(slide);
-  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
+  const q = c => slide.querySelector(c);
   q('.u-axis').appendChild(k.rc.line(230, 620, 230, 250, Kit.O(1001)));
   for (let i = 0; i < 20; i++) q('.u-cells').appendChild(k.rc.rectangle(263 + i * 70, 650, 64, 80, Kit.O(1010 + i, { strokeWidth: 2.5 })));
   [0, 1, 2, 17, 18, 19].forEach((i, n) => q('.u-glow').appendChild(k.rc.rectangle(263 + i * 70, 650, 64, 80,
     { stroke: 'none', fill: 'rgba(255,212,92,0.45)', fillStyle: 'solid', roughness: 1, seed: 1040 + n })));
+};
+drawU(document.querySelector('[data-u-final]'));
+(() => {
+  const slide = document.querySelector('[data-u]');
+  drawU(slide);
+  const q = c => slide.querySelector(c), qa = c => [...slide.querySelectorAll(c)];
   const curve = q('.u-curve'), glow = q('.u-glow'), dim = q('.u-dim');
   gsap.set([glow, dim, q('.u-ylab'), q('.u-lost'), q('.u-cap'), ...qa('.u-rem')], { autoAlpha: 0 });
   gsap.set(curve, { drawSVG: '0%' });
