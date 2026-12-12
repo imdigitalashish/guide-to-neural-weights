@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>You Draw It: Bet on Einstein · The Dumb Zone</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dumb Zone — Live Context &amp; Accuracy</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui/style.css">
 </head>
 <body>
-<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
     <symbol id="ico-einstein" viewBox="0 0 48 48">
-      <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M14.2 23.4C10.4 22.6 8.2 19.6 8.6 15.8"/>
         <path d="M16.4 19.2C13.6 15.6 14 11.4 17.2 8.8"/>
         <path d="M20.6 17.2C20.2 12.4 22.6 8.8 26.6 7.6"/>
@@ -27,7 +27,7 @@
       <circle cx="27.3" cy="27.6" r="1.25" fill="currentColor"/>
     </symbol>
     <symbol id="ico-bean" viewBox="0 0 48 48">
-      <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M15.2 20.6C15.2 13.4 19.2 9.6 24.2 9.6s9 3.8 9 11v4.6c0 6.8-3.8 11-9 11s-9-4.2-9-11z"/>
         <path d="M17.6 23.4c1.4-2.6 3.6-3.1 5.2-1.5"/>
         <path d="M25.8 23.6c1.3-.7 3-.6 4.4.6"/>
@@ -39,119 +39,112 @@
       <circle cx="20.3" cy="26.2" r="1.7" fill="currentColor"/>
       <circle cx="28" cy="26.6" r="1.05" fill="currentColor"/>
     </symbol>
-    <symbol id="ico-sound" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/>
-        <path class="wave" d="M15.6 9.2a4 4 0 0 1 0 5.6"/>
-        <path class="wave" d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/>
-        <path class="mute-x" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/>
-      </g>
-    </symbol>
   </defs>
 </svg>
+<div class="shell" id="shell" data-zone="smart">
 
-<div class="app" id="app" data-phase="draw" data-round="1">
-  <header class="top">
-    <div class="brand">
-      <a class="back" id="back" href="../deck/">← Slides</a>
-      <div class="titles">
-        <span class="kicker">Law 1 · The Dumb Zone</span>
-        <h1>You Draw It: <span>Bet on Einstein</span></h1>
-      </div>
+  <header class="topbar">
+    <div class="top-left">
+      <a class="back-link" id="back-link" href="../deck/">← Slides</a>
+      <h1>The Dumb Zone</h1>
+      <span class="zone-pill" id="zone-pill"><svg class="persona-ico" viewBox="0 0 48 48" aria-hidden="true"><use id="zone-ico-use" href="#ico-einstein"/></svg><span id="zone-label">Einstein · Smart Zone (0–40%)</span></span>
     </div>
-    <nav class="tabs" id="tabs" role="tablist" aria-label="Model"></nav>
-    <button class="icon-btn" id="btn-sound" type="button" aria-pressed="true" title="Sound on (M)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-sound"/></svg>
-      <span class="sr">Toggle sound</span>
-    </button>
+    <div class="top-right">
+      <div class="seg" id="scale-seg" role="group" aria-label="X-axis scale">
+        <button type="button" data-scale="log" aria-pressed="true">Log X</button>
+        <button type="button" data-scale="linear" aria-pressed="false">Linear X</button>
+      </div>
+      <div class="seg" id="win-seg" role="group" aria-label="Context window size"></div>
+    </div>
   </header>
 
-  <main class="main">
-    <section class="card chart-card" aria-label="Draw your guess of the accuracy curve">
-      <div class="chart-head">
-        <div class="question">
-          <span class="round-tag" id="round-tag">Round 1</span>
-          <h2 id="question">GPT-4.1 claims 1,000,000 tokens. Will it stay Einstein all the way to 128K?</h2>
-          <p class="sub" id="sub">Draw your bet from the starting point. Then reveal the measured curve.</p>
-        </div>
-        <div class="legend" aria-hidden="true">
-          <span class="lg lg-user"><i></i>Your guess</span>
-          <span class="lg lg-real"><i></i>Reality · NoLiMa</span>
-          <span class="lg lg-zone"><i></i>Dumb Zone · &lt;85% of base</span>
+  <main class="workspace">
+
+    <!-- LEFT: Real-Time Dumb Zone Research Graph -->
+    <section class="panel graph-panel" aria-label="Dumb Zone accuracy graph">
+      <div class="panel-head">
+        <div class="model-tabs" id="model-tabs" role="tablist" aria-label="Model benchmark"></div>
+        <div class="kpis">
+          <div class="kpi">
+            <span class="k">Context</span>
+            <b class="v" id="kpi-tokens">0</b>
+          </div>
+          <div class="kpi">
+            <span class="k">Window</span>
+            <b class="v zone-val" id="kpi-pct">0%</b>
+          </div>
+          <div class="kpi">
+            <span class="k" id="kpi-model">GPT-4o NoLiMa</span>
+            <b class="v zone-val" id="kpi-score">99.3%</b>
+          </div>
         </div>
       </div>
-      <div class="plot" id="plot">
-        <svg id="chart" role="img" aria-label="Accuracy versus context length, 1K to 128K tokens. Drag to draw your guess."></svg>
-        <div class="layer" id="layer" aria-hidden="true"></div>
-        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <div class="plot-box">
+        <svg id="plot" viewBox="0 0 920 460" preserveAspectRatio="xMidYMid meet" role="img" aria-label="NoLiMa accuracy versus context tokens"></svg>
       </div>
-      <div class="notes" id="notes" aria-live="polite"></div>
+
+      <div class="meter-strip">
+        <div class="meter-head">
+          <span class="meter-title" id="meter-title">Context utilization · 0 / 200K</span>
+          <span class="claim-pill">Claims <s id="claim-val">128K</s> → Effective <b id="eff-val">8K</b> <small>(≥85% base)</small></span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="bar-fill"></div>
+          <i class="tick t40" title="40% Dumb Zone threshold"></i>
+          <i class="tick t60" title="60% Deep Dumb Zone"></i>
+        </div>
+        <div class="bar-legend" id="bar-legend"></div>
+        <p class="insight-line" id="insight-line"></p>
+      </div>
     </section>
 
-    <aside class="side">
-      <ol class="steps" id="steps">
-        <li data-step="draw"><b>1</b><span>Draw your guess</span></li>
-        <li data-step="reveal"><b>2</b><span>Reveal reality</span></li>
-        <li data-step="round2"><b>3</b><span>Round 2</span></li>
-      </ol>
+    <!-- RIGHT: Live Prompt / Text Paste Editor -->
+    <section class="panel editor-panel" aria-label="Live prompt and context input">
+      <div class="panel-head">
+        <div class="ed-title">
+          <h2>Write or Paste Context</h2>
+          <span class="ed-sub" id="ed-live-count">0 words · 0 tokens</span>
+        </div>
+        <label class="scale-toggle" title="Amplify typed words so live typing visibly moves along a 128K-200K curve">
+          <input type="checkbox" id="chk-stage-scale">
+          <span>Demo typing scale (1 word = 500 tok)</span>
+        </label>
+      </div>
 
-      <section class="card stat-card" aria-label="Claim versus effective length">
-        <div class="stat-model">
-          <span id="stat-model">GPT-4.1</span>
-          <span class="meta" id="stat-base">Base 97.0% · Dumb Zone line 82.45%</span>
+      <div class="quick-bar" id="quick-bar">
+        <span class="q-lbl">Inject realistic agent context:</span>
+        <div class="q-btns">
+          <button type="button" class="q-btn" data-add="overhead">+ System &amp; Tools <em>17.8K</em></button>
+          <button type="button" class="q-btn" data-add="mcp">+ MCP Server <em>26K</em></button>
+          <button type="button" class="q-btn" data-add="file">+ Paste Code File <em>15K</em></button>
+          <button type="button" class="q-btn" data-add="logs">+ Paste Tool Logs <em>28K</em></button>
+          <button type="button" class="q-btn" data-add="repo">+ Paste Repo Dump <em>45K</em></button>
         </div>
-        <div class="claim-row">
-          <div class="cell">
-            <span class="k">Claims</span>
-            <b class="v claim" id="stat-claim">1,000,000</b>
-          </div>
-          <span class="arrow" aria-hidden="true">→</span>
-          <div class="cell">
-            <span class="k">Effective · ≥85% of base</span>
-            <b class="v eff" id="stat-eff">?</b>
-          </div>
-        </div>
-      </section>
+      </div>
 
-      <section class="card bet-card" aria-label="Your guess versus reality">
-        <div class="bet-row">
-          <div class="cell">
-            <span class="k" id="k-you">Your guess @ 128K</span>
-            <b class="v you" id="stat-you">—</b>
-          </div>
-          <div class="cell">
-            <span class="k" id="k-real">Reality @ 128K</span>
-            <b class="v real" id="stat-real">?</b>
-          </div>
-        </div>
-        <div class="verdict" id="verdict" data-tone="idle">
-          <span class="verdict-title" id="verdict-title">Waiting for your bet</span>
-          <span class="verdict-line" id="verdict-line">Drag across the graph, or fill the typical crowd guess.</span>
-        </div>
-      </section>
+      <div class="attached-blocks" id="attached-blocks" aria-label="Attached context blocks"></div>
 
-      <section class="card actions" aria-label="Stage controls">
-        <button class="btn btn-primary" id="btn-reveal" type="button">Reveal Reality <kbd>Space</kbd></button>
-        <div class="row">
-          <button class="btn" id="btn-crowd" type="button">Fill typical crowd guess <kbd>F</kbd></button>
-          <button class="btn" id="btn-clear" type="button">Clear <kbd>R</kbd></button>
-        </div>
-        <span class="group-label">Stage overlays · after reveal</span>
-        <div class="row">
-          <button class="btn btn-toggle t0" id="btn-t0" type="button" aria-pressed="false" disabled>Show Turn 0 <span class="dim" id="t0-tokens">(43.8K)</span> <kbd>T</kbd></button>
-          <button class="btn btn-toggle cmp" id="btn-compact" type="button" aria-pressed="false" disabled><span class="mono">/compact</span> <kbd>C</kbd></button>
-        </div>
-        <button class="btn btn-round" id="btn-round" type="button">Round 2: Gemini 2.0 Flash <span aria-hidden="true">→</span> <kbd>2</kbd></button>
-      </section>
+      <div class="textarea-wrap">
+        <textarea id="prompt-input" placeholder="Type or paste any text, code, logs, or instructions here — watch the live marker slide down the Dumb Zone graph on the left..."></textarea>
+      </div>
 
-      <p class="keys" aria-hidden="true"><kbd>1</kbd>–<kbd>5</kbd> models · <kbd>M</kbd> sound · drag or touch to draw</p>
-    </aside>
+      <div class="ed-footer">
+        <div class="ed-actions">
+          <button type="button" class="btn btn-cmd" id="btn-compact">/compact</button>
+          <button type="button" class="btn btn-ghost" id="btn-clear">Clear</button>
+        </div>
+        <span class="ed-hint" id="ed-hint">Type, paste, or click blocks above</span>
+      </div>
+    </section>
+
   </main>
 
   <footer class="foot">
-    <span><b>Honest notes:</b> NoLiMa's 64K/128K points used 11 needle placements (26 at ≤32K). 2024–25 models shown; thinking models shift the drop later, but none remove it.</span>
-    <span class="src">NoLiMa (Modarressi et al., ICML 2025) · GitHub MCP ≈26K (Anthropic) · Turns: <span id="foot-sessions">193</span> Codex CLI sessions (measured)</span>
+    <span><b>Curves (cited):</b> NoLiMa (Modarressi et al., ICML 2025) · 40% zone rule (Dex Horthy) · MCP 26K (Anthropic) · Errors compound in long context (Sinha et al. 2025)</span>
+    <span><b>Overhead (measured):</b> 193 Codex CLI sessions · 234 compactions</span>
   </footer>
+
 </div>
 <script type="module" src="ui/app.js"></script>
 </body>

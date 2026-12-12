@@ -2,166 +2,132 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pehla Pyaar: ₹100 of Attention · Middle Mix-ups &amp; Fix</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U-Shaped Attention — Live Text &amp; Attention Profile</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui/style.css">
 </head>
 <body>
-<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
-  <defs>
-    <symbol id="ico-sound" viewBox="0 0 24 24">
-      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/>
-        <path class="wave" d="M15.6 9.2a4 4 0 0 1 0 5.6"/>
-        <path class="wave" d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/>
-        <path class="mute-x" d="M16 9.6l4.8 4.8M20.8 9.6L16 14.4"/>
-      </g>
-    </symbol>
-  </defs>
-</svg>
+<div class="shell" id="shell" data-zone="mid">
 
-<div class="app" id="app" data-tab="1" data-ready="false">
-  <header class="top">
-    <div class="brand">
-      <a class="back" id="back" href="../deck/">← Slides</a>
-      <div class="titles">
-        <span class="kicker">Law 3 · U-Shaped Attention · Live 4/8</span>
-        <h1><span class="t1">Pehla Pyaar: <em>₹100 of Attention</em></span><span class="t2">Middle Mix-ups <em>&amp; the Fix</em></span></h1>
-      </div>
+  <header class="topbar">
+    <div class="top-left">
+      <a class="back-link" id="back-link" href="../deck/">← Slides</a>
+      <h1>U-Shaped Attention</h1>
+      <span class="pos-pill" id="pos-pill"><i class="dot"></i><span id="pos-label">Key fact at 50% · Lost in the middle</span></span>
     </div>
-    <nav class="tabs" id="tabs" role="tablist" aria-label="Demo part">
-      <button class="tab" type="button" role="tab" id="tab-1" data-tab="1" aria-controls="view-1" aria-selected="true">
-        <span class="tn"><kbd>1</kbd>₹100 of Attention</span>
-        <span class="ts" id="tab-1-sub">Where it goes</span>
+    <div class="top-right">
+      <button type="button" class="btn btn-fix" id="btn-fix" aria-pressed="false" title="Ask the question before and after the document (Q)">
+        <span class="chk"></span>Ask Question Before + After (Fix)
       </button>
-      <button class="tab" type="button" role="tab" id="tab-2" data-tab="2" aria-controls="view-2" aria-selected="false" tabindex="-1">
-        <span class="tn"><kbd>2</kbd>Middle Mix-ups &amp; Fix</span>
-        <span class="ts" id="tab-2-sub">What it costs</span>
-      </button>
-    </nav>
-    <button class="icon-btn" id="btn-sound" type="button" aria-pressed="true" title="Sound on (M)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-sound"/></svg>
-      <span class="sr">Toggle sound</span>
-    </button>
+    </div>
   </header>
 
-  <!-- ============ Tab 1 · ₹100 of Attention ============ -->
-  <main class="view" id="view-1" role="tabpanel" aria-labelledby="tab-1">
-    <section class="card stage-card" aria-label="Where the question's attention goes">
-      <div class="stage-head">
-        <div class="q">
-          <div class="tagrow">
-            <span class="round-tag">Pehla Pyaar</span>
-            <span class="measured" id="m1"><i></i>Measured</span>
+  <main class="workspace">
+
+    <!-- LEFT: Real-Time Measured U-Shaped Attention & Recall Graphs -->
+    <section class="panel graph-panel" aria-label="Measured U-shaped attention and recall graphs">
+      <div class="panel-head">
+        <div class="graph-title">
+          <h2>Attention &amp; Recall Across Your Text</h2>
+          <span class="sub">Token 0 sink (35.7%) + 60-bin U-curve · tracked live to your key fact</span>
+        </div>
+        <div class="kpis">
+          <div class="kpi">
+            <span class="k">Fact Depth</span>
+            <b class="v zone-val" id="kpi-depth">50%</b>
           </div>
-          <h2>Where did ₹100 of attention go?</h2>
-          <p class="sub" id="sub1">The question looks back over the whole prompt. Softmax must hand out exactly 100%.</p>
+          <div class="kpi">
+            <span class="k">Needle Attn</span>
+            <b class="v zone-val" id="kpi-attn">0.51×</b>
+          </div>
+          <div class="kpi">
+            <span class="k">8K Recall</span>
+            <b class="v zone-val" id="kpi-recall">8/10</b>
+          </div>
         </div>
       </div>
-      <div class="plot" id="plot1">
-        <canvas id="cv" role="img" aria-label="The prompt as a bar, with 100 coins of attention stacked where the question's attention goes"></canvas>
-        <div class="layer" aria-hidden="false">
-          <button class="prompt-pill" id="hint1" type="button"><span class="hand"></span>Drop ₹100 of attention <kbd>Space</kbd></button>
-          <div class="toast" id="toast1" role="status" aria-live="polite"></div>
+
+      <div class="plots-stack">
+        <div class="plot-card">
+          <div class="plot-meta">
+            <span><b>1 · Attention Profile</b> (per token, × uniform share)</span>
+            <span class="m-tag">Measured · Qwen2.5-0.5B · 2K · 14H × 24L</span>
+          </div>
+          <svg id="attn-svg" viewBox="0 0 920 235" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Attention sink and U-shaped attention profile across document depth"></svg>
+        </div>
+
+        <div class="plot-card">
+          <div class="plot-meta">
+            <span><b>2 · Measured Recall by Position</b> (9 competing look-alikes)</span>
+            <span class="m-tag">Measured · Qwen2.5-3B · 8K · n = 10 books/depth</span>
+          </div>
+          <svg id="recall-svg" viewBox="0 0 920 205" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Measured recall by needle depth at 8K context"></svg>
         </div>
       </div>
-      <div class="who" id="who" hidden>
-        <button class="who-x" id="who-x" type="button" aria-label="Close">×</button>
-        <span class="co-kicker" id="who-kicker">Who's that? · token 0</span>
-        <div class="who-tok mono" id="who-tok">&lt;|im_start|&gt;</div>
-        <p class="who-line">A chat-template token you never typed. <b>Parked attention, not reading</b> — softmax must spend 100%, so unused attention parks on token 0.</p>
-        <div class="who-stats" id="who-stats"></div>
-        <div class="ecg">
-          <div class="ecg-head"><span>Sink heartbeat · attention on token 0, per layer</span><span class="mono" id="ecg-n"></span></div>
-          <svg id="ecg" viewBox="0 0 480 132" preserveAspectRatio="none" aria-label="Share of attention on token 0 in each layer"></svg>
-        </div>
-        <p class="who-note">One ingredient, not the whole story: the sink alone does not cause lost-in-the-middle.</p>
-        <p class="who-cite"><span class="cited">Cited</span> Qwen Gated Attention (NeurIPS 2025 Best Paper) cut first-token attention from <b>46.7% → 4.8%</b>.</p>
+
+      <div class="evidence-bar" id="evidence-bar">
+        <div class="ev-left" id="ev-text">Loading measured runs…</div>
+        <div class="ev-cited"><b>Cited (Liu et al. 2023):</b> GPT-3.5-Turbo 20-doc QA — <span>53.8%</span> in middle vs <span>56.1%</span> with no docs</div>
       </div>
     </section>
 
-    <aside class="side">
-      <section class="card ledger" aria-label="Where the ₹100 went">
-        <div class="card-head">
-          <span class="card-title" id="ledger-title">Where the ₹100 went</span>
-          <span class="meta" id="ledger-meta"></span>
+    <!-- RIGHT: Live Document Paste / Edit + Attention Heatmap -->
+    <section class="panel editor-panel" aria-label="Live document and key fact editor">
+      <div class="panel-head">
+        <div class="ed-title">
+          <h2>Paste or Edit Text</h2>
+          <span class="ed-sub" id="ed-stats">0 words</span>
         </div>
-        <div class="ledger-grid" id="ledger"></div>
-      </section>
-
-      <section class="card actions" aria-label="Stage controls">
-        <button class="btn btn-primary" id="btn-drop" type="button">Drop ₹100 <kbd>Space</kbd></button>
-        <div class="row two">
-          <button class="btn btn-toggle gold" id="btn-who" type="button" aria-pressed="false">Who's that? <kbd>Z</kbd></button>
-          <button class="btn btn-toggle blue" id="btn-pt" type="button" aria-pressed="false">Per-token height <kbd>P</kbd></button>
-        </div>
-        <button class="btn btn-ghost" id="btn-reset1" type="button">Reset <kbd>R</kbd></button>
-      </section>
-
-      <section class="card mine" aria-label="Drop your own coin">
-        <div class="card-head">
-          <span class="card-title">Your phone · your ₹1</span>
-          <span class="meta">sampled from the measured split</span>
-        </div>
-        <button class="btn btn-coin" id="btn-mine" type="button"><i class="coin-ico" aria-hidden="true">₹</i>Drop MY ₹1 coin</button>
-        <p class="mine-out" id="mine-out" aria-live="polite">Where will your coin land? Tap, then raise your hand if it hits a token nobody typed.</p>
-        <div class="tally" id="tally"></div>
-      </section>
-
-      <p class="keys" aria-hidden="true"><kbd>Space</kbd> drop · <kbd>Z</kbd> who's that · <kbd>P</kbd> per token · <kbd>M</kbd> sound · <kbd>R</kbd> reset</p>
-    </aside>
-  </main>
-
-  <!-- ============ Tab 2 · Middle Mix-ups & Fix ============ -->
-  <main class="view" id="view-2" role="tabpanel" aria-labelledby="tab-2" hidden>
-    <section class="card stage-card" aria-label="Recall by needle depth">
-      <div class="stage-head">
-        <div class="q">
-          <div class="tagrow">
-            <span class="round-tag red">Middle Mix-ups</span>
-            <span class="measured" id="m2"><i></i>Measured</span>
-          </div>
-          <h2 id="h2-2">Hide one fact among look-alikes. Where can the model still find it?</h2>
-          <p class="sub">Click or drag any depth<span class="kb"> (<kbd>←</kbd> <kbd>→</kbd>)</span>. The fix<span class="kb"> (<kbd>Q</kbd>)</span> asks the question first + last.</p>
-        </div>
-        <div class="legend" aria-hidden="true">
-          <span class="lg lg-base"><i></i>Question after the doc</span>
-          <span class="lg lg-fix"><i></i>Question first + last</span>
+        <div class="seg" id="mode-seg" role="group" aria-label="Editor view mode">
+          <button type="button" data-mode="heatmap" aria-pressed="true">Attention Heatmap</button>
+          <button type="button" data-mode="edit" aria-pressed="false">Write / Paste</button>
         </div>
       </div>
-      <div class="plot" id="plot2">
-        <svg id="uc" role="img" aria-label="U-shaped recall curve by needle depth"></svg>
+
+      <div class="fact-box">
+        <div class="fact-head">
+          <label for="fact-input">★ Tracked Critical Rule / Fact</label>
+          <div class="place-btns" id="place-btns">
+            <button type="button" data-pos="start">Start (0%)</button>
+            <button type="button" data-pos="middle">Middle (50%)</button>
+            <button type="button" data-pos="end">End (100%)</button>
+          </div>
+        </div>
+        <input id="fact-input" type="text" value="CRITICAL RULE: Never process refunds older than 14 days without VP sign-off.">
+      </div>
+
+      <div class="preset-bar" id="preset-bar">
+        <button type="button" class="p-btn active" data-preset="agents">AGENTS.md Rules</button>
+        <button type="button" class="p-btn" data-preset="rag">RAG Multi-Doc</button>
+        <button type="button" class="p-btn" data-preset="wifi">Venue Wi-Fi + Look-alikes</button>
+        <button type="button" class="p-btn p-add" id="btn-pad-top">+ Paste text above</button>
+        <button type="button" class="p-btn p-add" id="btn-pad-bot">+ Paste text below</button>
+      </div>
+
+      <div class="doc-area">
+        <textarea id="doc-input" hidden placeholder="Paste any long document, AGENTS.md, or RAG prompt here. Include your tracked rule anywhere inside to see where it lands on the U-curve..."></textarea>
+        <div id="doc-heatmap" class="doc-heatmap" aria-label="Live attention heatmap over your text"></div>
+      </div>
+
+      <div class="ed-foot">
+        <span class="heat-legend">
+          <i class="sw sw-hi"></i>High attention (start / end)
+          <i class="sw sw-mid"></i>Low attention trough (middle)
+          <i class="sw sw-fact"></i>Tracked fact
+        </span>
+        <span class="ed-tip" id="ed-tip">Click “Write / Paste” to edit or paste your own text</span>
       </div>
     </section>
 
-    <aside class="side">
-      <section class="card readout" id="readout" aria-live="polite"></section>
-      <section class="card mix" id="mix" aria-live="polite"></section>
-      <p class="punch">“Lost in the middle isn't forgetting — it's <b>mixing up look-alikes</b> with full confidence.”</p>
-      <section class="card actions fixcard" aria-label="The fix">
-        <button class="btn btn-toggle green fixbtn" id="btn-fix" type="button" aria-pressed="false">Ask Question First + Last <kbd>Q</kbd></button>
-        <div class="fix-note" id="fix-note"></div>
-      </section>
-      <section class="card cited-card" aria-label="Cited result">
-        <div class="card-head"><span class="cited">Cited</span><span class="meta">Liu et al. 2023 · Lost in the Middle</span></div>
-        <p class="cited-line">GPT-3.5-Turbo (20 docs): <b class="bad">53.8%</b> with the answer in the middle vs <b>56.1%</b> with NO docs at all.</p>
-        <div class="cbars">
-          <div class="cbar"><span>Answer in the middle</span><i style="--w:53.8%" class="bad"></i><b>53.8%</b></div>
-          <div class="cbar"><span>No docs · closed-book</span><i style="--w:56.1%"></i><b>56.1%</b></div>
-        </div>
-      </section>
-    </aside>
   </main>
 
   <footer class="foot">
-    <span class="f1"><b>Honest notes:</b> <span id="foot1"></span></span>
-    <span class="f2"><b>Honest notes:</b> <span id="foot2"></span></span>
-    <span class="src" id="src">Liu et al. 2023 (Lost in the Middle) · Xiao et al. 2023 (attention sinks) · Qwen Gated Attention 2025</span>
+    <span><b>Measured:</b> Attention — Qwen2.5-0.5B (2K, 14H×24L, 10 haystacks) · Recall — Qwen2.5-3B (8K, 10 Project Gutenberg books + 9 look-alikes)</span>
+    <span><b>Cited:</b> Liu et al. 2023 (Lost in the Middle) · Xiao et al. 2023 (Attention Sinks)</span>
   </footer>
 
-  <div class="banner" id="banner" role="alert" hidden></div>
 </div>
-<script type="module" src="ui/app.js"></script>
+<script src="ui/app.js"></script>
 </body>
 </html>
