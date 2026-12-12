@@ -10,32 +10,33 @@ A live demo for the third law of the talk *"AI is like a girlfriend that ghosts 
 ./serve.sh          # from the repo root, then open http://localhost:8000/u-shape/
 ```
 
-The page reads only `data/recall.json` and `data/attention.json`. It loads no libraries, makes no CDN requests and needs no model at runtime. The 1920×1080 stage scales to fit any window. It needs a server: from `file://` the page shows a banner telling you to use `./serve.sh`.
+The page reads only `data/recall.json` and `data/attention.json`. It loads no libraries, makes no CDN requests and needs no model at runtime. It fills any window (built for the deck's 1920×1036 iframe, also works on a 390×844 phone). From `file://` the JSON can't be fetched, so the page falls back to a built-in copy of the same numbers and logs a warning.
 
 | Key | Action |
 |---|---|
-| → / PageDown / Space, ← / PageUp | Move the needle one measured step (10%). Clicker-friendly. |
-| Home / End | Needle to the start / end |
-| 1 / 2 | Context length 2K / 8K. There's no 3: 16K was dropped, see the notes. |
-| L | Look-alike facts on/off. Disabled for now: the lone-needle grid was stopped before it finished, so it isn't in the data (see the notes). |
-| Q | The fix: ask the question before *and* after the document. Measured at 8K only, so it's disabled at 2K. |
-| F | Fullscreen |
-| Esc | Reset: 8K, look-alikes on, fix off, needle at 0% |
+| → / Space / PageDown | Next beat. On the last beat inside the deck, goes to the next slide. |
+| ← / PageUp | Previous beat. On the first beat inside the deck, goes to the previous slide. |
+| Home / R | Start over: pour the prompt into the tub again |
+| End | Jump to the last beat |
+| Esc | Inside the deck: next slide |
 
-You can also drag the needle on the strip, or click any dot.
+The ‹ › buttons and the dots at the bottom right do the same. Drag (or flick) the red fact in beats 2–3 and the 📌 pin in beats 4–6, with a mouse or a finger. When the pin is let go, it snaps to the nearest measured depth.
 
 ## What the audience sees
 
-- **Top: recall by position.** For the selected context length, how many of the 10 documents still gave the right answer with the needle at each of the 11 depths. The big readout reads e.g. "Needle at 50%: 8/10 found". Under it is what the model said instead, e.g. *"pickled fennel" for "smoked kokum"*: it gave a look-alike's answer.
-- **Middle: your prompt.** The document as a strip, with the chat template and instructions on the left, the question on the right, the needle (draggable) and the look-alike facts (◆, where they sat in document 1).
-- **Bottom: attention by position**, on a log scale in multiples of an even share (1× = every token gets the same):
-  - **Token 0** is drawn on its own, labelled *attention sink: parked attention, not "reads your first line harder"*. Token 0 is `<|im_start|>`, a chat-template token, not your words.
-  - **The line** is the attention per token over the document with no needle in it, in 60 bins. It sags in the middle and rises over the **recent tokens** at the end.
-  - **The dots** show the attention on the needle itself at each of the 11 positions. They form a second U.
-- **The fix toggle (Q, 8K)** asks the question before and after the document. The dashed grey line keeps the baseline for comparison, and the readout adds e.g. "Without the fix: 8/10".
-- **Each panel's top-right line** names its model and n, and **the footnote** gives the date, the haystack and the sources.
+Seven clicker beats, with at most about 15 words on screen at once:
 
-Suggested beats at 8K: start at 0% (10/10), step through the middle (8/10 at 10–20% and 40–60%, with the wrong answers shown), then go to the end (10/10). Say that a lone, obvious fact is found anywhere (all 101 answers in the stopped lone-needle run were right; not on screen), and that the U shows up when similar facts compete, which is what an agent's context looks like. Then point at the sink and the needle dots. Finally press Q: the middle recovers to 10/10.
+1. **Tub.** Your prompt as word blocks poured into the context-window tub from *start* to *end*: token 0 (grey), the instruction and the question (blue), the document (amber) and one red **fact** in the middle.
+2. **Tip.** The tub folds flat and each column rises to the attention per token that the question gives that 1/20th of the prompt, in multiples of a fair share (1× = every token gets the same). Token 0 (`<|im_start|>`) is its own grey pillar, cut off at the top and labelled `token 0 · 35.7% · sink`. The first slice reaches 1.6×, the middle stays near 0.1×, and the last slice (mostly the question) reaches 8.2×. The fact sits on the middle columns, on the floor.
+3. **Flick.** The fact slides to the end and rides up the tall column there. Drag it back to the middle and it sinks.
+4. **Needle, 0%.** The bars fade. The y axis starts at 0 with a dashed `1× fair share` line, and the big number shows the measured attention on the fact itself with the fact at the start: **2.22×**.
+5. **Needle, 50%.** The pin slides to the middle and its trail draws the line through the measured depths as the number counts down to **0.51×**.
+6. **Needle, 100%.** The pin finishes at the end, **3.79×**. The full line is the 11 raw measurements joined by a monotone curve, not a fitted shape: steep walls, an uneven floor, and a taller right wall.
+7. **Ask twice.** The question goes before *and* after the document. With the fact at 50%, recall at 8K goes from **8/10** to **10/10**. The dots in each bar are the 11 depths; red dots had misses. Asking twice cleared the middle misses but added one at 0%. The note says *in my test*, because Liu et al. found that this barely helps multi-document QA.
+
+The one footer line names the models: attention from Qwen2.5-0.5B, recall from Qwen2.5-3B, both measured.
+
+Say-over lines: *"Same fact, same words. Slide it to the middle and the model looks at it seven times less."* (3.79 ÷ 0.51 ≈ 7.4) and *"She remembers how it started and the last thing you said. The middle never happened."*
 
 ## Results (measured 9 Oct 2026, Apple M5, 24 GB)
 
@@ -99,9 +100,9 @@ Every number on the page comes from these runs. The papers below are cited for t
 ## Notes on honesty and scope
 
 - **Model:** Qwen3-4B-Instruct-2507 was preferred, but the local cache holds only an empty stub for it (no weights), so the specified fallback, Qwen2.5-3B-Instruct, was used.
-- **A lone needle is easy.** In a 16K pilot (stopped early to free memory), the lone needle was found 7 times out of 7. The lone-needle grid at 8K was stopped to free the GPU after 9 of its 10 documents plus 2 answers from the 10th, and all 101 answers were right. Because that grid is incomplete, it isn't in `data/recall.json` or on screen, and the L toggle stays disabled. So the main condition adds 9 look-alike facts: the U appears when similar facts compete, as they do in a real codebase or agent transcript. The attention pass did measure the lone needle; see the tables.
+- **A lone needle is easy.** In a 16K pilot (stopped early to free memory), the lone needle was found 7 times out of 7. The lone-needle grid at 8K was stopped to free the GPU after 9 of its 10 documents plus 2 answers from the 10th, and all 101 answers were right. Because that grid is incomplete, it isn't in `data/recall.json` or on screen. So the main condition adds 9 look-alike facts: the U appears when similar facts compete, as they do in a real codebase or agent transcript. The attention pass did measure the lone needle; see the tables.
 - **Small n.** Each point is 10 documents, so a single 8/10 against 10/10 is within noise; the pattern across points carries the result. At 8K with look-alikes, every miss fell between 10% and 60% depth, and none happened at 0% or in the last 40%. The 2K run is near the ceiling (one miss, at 50%). With the fix at 8K, the only miss was at 0%: one reply gave a look-alike's number (880 for 863).
-- **Scope was cut to fit the memory budget and the time box.** 16K was dropped; the context is capped at 8K; and the attention pass ran on the 0.5B model at 2K only, which the attention panel says when 8K is selected. The runs were stopped before the lone-needle grid finished at 8K, before it ran at 2K, and before the fix ran at 2K.
+- **Scope was cut to fit the memory budget and the time box.** 16K was dropped; the context is capped at 8K; and the attention pass ran on the 0.5B model at 2K only, which is why the footer names two models. The runs were stopped before the lone-needle grid finished at 8K, before it ran at 2K, and before the fix ran at 2K.
 - **Total model time:** about 33 min. The grids in `data/recall.json` took 21.4 min of prefill and decoding (`model_seconds_total`), and the attention pass took 25 s (`seconds` in `data/attention.json`). Runs that aren't in the data took about 11 min more: 8.6 min for the stopped lone-needle grid and about 2 min for the 16K pilot. The pilot overlapped another session's model and was stopped. After it, one process ran at a time under `nice -n 15`, and runs paused whenever `memory_pressure` reported less than 25% free. Peak MLX memory was 2.55 GB for the 3B grids (2.8 GB in the 16K pilot) and 1.0 GB for the 0.5B run.
 
 ## Sources
@@ -145,7 +146,7 @@ node check-page.mjs                         # console errors, off-localhost requ
 
 | Path | What |
 |---|---|
-| `index.html`, `ui/style.css`, `ui/app.js` | The page. Its style tokens are copied from `demo/ui/style.css`. |
+| `index.html`, `ui/style.css`, `ui/app.js` | The page. Its look (tub, colours, fonts) follows `../chat-context/`. |
 | `data/recall.json` | Recall by depth for every condition and length, with each miss's reply and kind, the needles and look-alikes, model, settings, n and date |
 | `data/attention.json` | Attention profiles: sink, 60 document bins, template and question parts, needle attention by depth, per-layer sink, the 10-haystack check |
 | `experiments/common.py` | Haystack, needles, prompt assembly, cached prefill, greedy decoding, scoring |
