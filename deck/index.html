@@ -235,13 +235,16 @@
       <img class="intro-clip st2" src="assets/intro/news-et.png" alt="The Economic Times: He got into IIT Delhi, then walked away from it for Microsoft" style="left:1090px;top:480px;width:760px;transform:rotate(2deg)">
       <img class="intro-clip st2" src="assets/intro/news-it.png" alt="India Today: IIT Delhi dropout reveals why he chose Microsoft over a prestigious degree" style="left:740px;top:700px;width:720px;transform:rotate(-1deg)">
 
-      <p class="intro-line st3" style="font-size:72px">Worked on <span class="hl">MAI Code 2.1</span> — a frontier model competing with Claude &amp; ChatGPT</p>
-      <img class="intro-media st3" src="assets/intro/arena-mai-code.png" alt="Arena Code WebDev leaderboard: MAI-Code-2.1 listed as Daily Driver next to Claude Opus 5.5" style="left:710px;top:330px;width:1140px">
+      <p class="intro-line st3">Met <span class="hl">Super 30 Anand Kumar Sir</span> and did a Podcast with Him</p>
+      <img class="intro-media st3" src="assets/intro/anand-kumar-podcast.jpg" alt="Beyond the Classroom with Anand Kumar: IIT Drop Out to Microsoft, ft. Ashish Kumar Verma" style="left:730px;top:310px;width:1100px">
 
-      <p class="intro-line st4">Created the world's <span class="hl">#1 harness</span></p>
-      <img class="intro-media st4" src="assets/intro/terminal-bench.png" alt="Terminal-Bench 4.1 leaderboard: rank 1 Copilot Fusion, GitHub Copilot, 71.2%" style="left:710px;top:300px;width:1140px">
+      <p class="intro-line st4" style="font-size:72px">Worked on <span class="hl">MAI Code 2.1</span> — a frontier model competing with Claude &amp; ChatGPT</p>
+      <img class="intro-media st4" src="assets/intro/arena-mai-code.png" alt="Arena Code WebDev leaderboard: MAI-Code-2.1 listed as Daily Driver next to Claude Opus 5.5" style="left:710px;top:330px;width:1140px">
 
-      <ul class="intro-rest st5">
+      <p class="intro-line st5">Created the world's <span class="hl">#1 harness</span></p>
+      <img class="intro-media st5" src="assets/intro/terminal-bench.png" alt="Terminal-Bench 4.1 leaderboard: rank 1 Copilot Fusion, GitHub Copilot, 71.2%" style="left:710px;top:300px;width:1140px">
+
+      <ul class="intro-rest st6">
         <li>Cracked IIT Delhi, enrolled in Engineering Physics</li>
         <li>dropped out of IIT Delhi</li>
         <li>Japan Sakura Science Alumni</li>
@@ -254,14 +257,14 @@
         <li>Speaker at Google, Microsoft, IIT Delhi &amp; IIT Madras, and 40+ talks at various platforms — mentored 30K+ students</li>
         <li>Corrected a fuel calculation in Project Hail Mary. acknowledged by author Andy Weir ( International Author )</li>
       </ul>
-      <div class="intro-qr2 st5">
+      <div class="intro-qr2 st6">
         <img src="assets/qr-systemsofashish.svg" alt="QR code for systemsofashish.com">
         <span>systemsofashish.com</span>
       </div>
 
       <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
-        <g class="st3" data-g="hl-mai"></g>
-        <g class="st4" data-g="hl-tb"></g>
+        <g class="st4" data-g="hl-mai"></g>
+        <g class="st5" data-g="hl-tb"></g>
       </svg>
 
       <span class="fragment step"></span>
@@ -269,7 +272,8 @@
       <span class="fragment step"></span>
       <span class="fragment step"></span>
       <span class="fragment step"></span>
-      <aside class="notes">2:30–3:30 (60s) · One claim per click; each one replaces the last. 1) "I'm a panelist with the Honourable Prime Minister of India." → 2) "I dropped out of IIT Delhi." → 3) "…then joined Microsoft as one of their youngest researchers" (Times of India, Economic Times, India Today). → 4) "I worked on MAI Code 2.1 — a frontier model competing with Claude and ChatGPT." Arena's public Code/WebDev board shows MAI-Code-2.1 (1,727, "Daily Driver: near-frontier performance at 1/10th the price"). → 5) "And we created the world's number one harness" (Terminal-Bench 4.1: Copilot Fusion #1, 71.2%). → 6) "Here's the rest of my things" + scan the QR.</aside>
+      <span class="fragment step"></span>
+      <aside class="notes">2:30–3:30 (60s) · One claim per click; each one replaces the last. 1) "I'm a panelist with the Honourable Prime Minister of India." → 2) "I dropped out of IIT Delhi." → 3) "…then joined Microsoft as one of their youngest researchers" (Times of India, Economic Times, India Today). → 4) "I met Super 30 Anand Kumar Sir and did a podcast with him" (Beyond the Classroom, YouTube). → 5) "I worked on MAI Code 2.1 — a frontier model competing with Claude and ChatGPT." Arena's public Code/WebDev board shows MAI-Code-2.1 (1,727, "Daily Driver: near-frontier performance at 1/10th the price"). → 6) "And we created the world's number one harness" (Terminal-Bench 4.1: Copilot Fusion #1, 71.2%). → 7) "Here's the rest of my things" + scan the QR.</aside>
     </section>
 
     <!-- 5 · Quick Check: Tokens & Context Length (3:20–3:45) -->
@@ -766,7 +770,7 @@ Reveal.initialize({
   const k = Kit.sketch(slide);
   k.layer('hl-mai').appendChild(k.rc.ellipse(1252, 442, 370, 170, Kit.O(2101, { stroke: Kit.YEL, strokeWidth: 5 })));
   k.layer('hl-tb').appendChild(k.rc.rectangle(702, 549, 1156, 48, Kit.O(2102, { stroke: Kit.YEL, strokeWidth: 5 })));
-  const groups = [0, 1, 2, 3, 4, 5].map(i => [...slide.querySelectorAll('.st' + i)]);
+  const groups = [0, 1, 2, 3, 4, 5, 6].map(i => [...slide.querySelectorAll('.st' + i)]);
   gsap.set(groups.flat(), { autoAlpha: 0 });
   const show = stagger => ({ autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger });
   const tl = gsap.timeline({ paused: true })
@@ -775,7 +779,7 @@ Reveal.initialize({
     .addLabel('s0');
   for (let i = 1; i < groups.length; i++) {
     tl.to(groups[i - 1], { autoAlpha: 0, y: -20, duration: 0.3 })
-      .fromTo(groups[i], { autoAlpha: 0, y: 30 }, show(i === 2 ? 0.3 : i === 5 ? 0.06 : 0.15))
+      .fromTo(groups[i], { autoAlpha: 0, y: 30 }, show(i === 2 ? 0.3 : i === 6 ? 0.06 : 0.15))
       .addLabel('s' + i);
   }
   Kit.steps(slide, tl);
