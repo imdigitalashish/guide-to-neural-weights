@@ -148,30 +148,29 @@
 .reveal .intro-qr .qr-text { font-size: 46px; line-height: 1.1; color: #ffd45c; margin: 0; }
 .reveal .intro-qr .qr-sub { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; color: #a8a398; margin: 6px 0 0; }
 
-/* Embedded interactive app slides */
-.reveal .slides section.embed-slide { padding: 0; width: 1920px; height: 1080px; background: #0a0a0a; }
-.reveal .embed-frame { position: absolute; inset: 0; width: 1920px; height: 1080px; border: 0; background: #0a0a0a; }
+/* Embedded interactive app slides — clean 44px top dock so nav controls never overlap app buttons */
+.reveal .slides section.embed-slide { padding: 0; width: 1920px; height: 1080px; background: #09090b; }
+.reveal .embed-frame { position: absolute; left: 0; top: 44px; width: 1920px; height: 1036px; border: 0; background: #09090b; }
 .reveal .embed-bar {
-  position: absolute; top: 14px; right: 18px; z-index: 30;
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 10px; border-radius: 999px;
-  background: rgba(10, 10, 10, 0.86); border: 1px solid rgba(243, 239, 231, 0.22);
-  backdrop-filter: blur(8px);
+  position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 30;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 0 20px; box-sizing: border-box;
+  background: #09090b; border-bottom: 1px solid #27272a;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  font-size: 18px; line-height: 1;
+  font-size: 16px; line-height: 1;
 }
-.reveal .embed-bar .embed-tag { color: #ffd45c; font-weight: 600; padding: 0 8px; font-size: 16px; letter-spacing: 0.02em; }
+.reveal .embed-bar .embed-tag { color: #ffd45c; font-weight: 600; font-size: 16px; letter-spacing: 0.02em; margin-right: auto; }
 .reveal .embed-bar button, .reveal .embed-bar a {
-  appearance: none; border: 1px solid rgba(243, 239, 231, 0.2);
-  background: rgba(255, 255, 255, 0.06); color: #f3efe7;
-  padding: 8px 14px; border-radius: 999px; cursor: pointer;
-  font-size: 16px; font-weight: 600; text-decoration: none;
+  appearance: none; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #18181b; color: #f3efe7;
+  padding: 6px 14px; border-radius: 8px; cursor: pointer;
+  font-size: 15px; font-weight: 600; text-decoration: none;
   display: inline-flex; align-items: center; gap: 4px;
 }
-.reveal .embed-bar button:hover, .reveal .embed-bar a:hover { background: rgba(255, 212, 92, 0.18); border-color: #ffd45c; color: #ffd45c; }
+.reveal .embed-bar button:hover, .reveal .embed-bar a:hover { background: rgba(255, 212, 92, 0.16); border-color: #ffd45c; color: #ffd45c; }
 .reveal .embed-status {
-  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 18px; background: #0a0a0a; color: #a8a398; z-index: 10; pointer-events: none;
+  position: absolute; left: 0; right: 0; top: 44px; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; background: #09090b; color: #a8a398; z-index: 10; pointer-events: none;
 }
 .reveal .embed-status.hidden { display: none; }
 .reveal .embed-status .st-title { font-size: 72px; color: #f3efe7; margin: 0; }
