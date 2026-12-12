@@ -82,6 +82,10 @@
 .reveal .t.lab { font-size: 58px; }
 .reveal .t.sub { font-size: 42px; font-weight: 600; color: #a8a398; }
 .reveal .t.ex { font-size: 48px; color: #ffd45c; }
+.reveal .t.head { font-size: 72px; color: #a8a398; }
+.reveal .t.term { font-size: 68px; }
+.reveal .t.ctx-lab { font-size: 64px; }
+.reveal .t.game { font-size: 84px; }
 .reveal .t.axis { font-size: 46px; font-weight: 600; color: #a8a398; }
 .reveal .t.yaxis { transform: translate(-50%, -50%) rotate(-90deg); }
 .reveal .t.zone { font-size: 50px; }
@@ -314,7 +318,47 @@
       <p class="t num fragment" data-fragment-index="1" style="left:1360px;top:480px">2</p>
       <p class="t word fragment" data-fragment-index="2" style="left:1700px;top:480px">hello</p>
       <p class="t cap fragment" data-fragment-index="2" style="top:820px">Words become tokens. The model returns numbers.<br><span class="hl">Now watch your context window fill up.</span></p>
-      <aside class="notes">3:45–4:30 (45s) · Next slide is the live interactive Context Window tub + Chat demo. Tell the audience to tap on their phones too.</aside>
+      <aside class="notes">3:45–4:30 (45s) · Next: "Same thing happens with you", then Context length, then the live Context Window tub + Chat demo.</aside>
+    </section>
+
+    <!-- 6b · Same thing happens with you (from context-window-talk #/8) -->
+    <section class="abs" data-you>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g data-g="base"></g>
+        <g class="fragment" data-fragment-index="0" data-g="c1"></g>
+        <g class="fragment" data-fragment-index="1" data-g="c2"></g>
+        <g class="fragment" data-fragment-index="2" data-g="c3"></g>
+      </svg>
+      <p class="t l title-l" style="left:170px;top:130px">Same thing happens with you.</p>
+      <p class="t l head" style="left:150px;top:400px">You</p>
+      <p class="t l head" style="left:150px;top:800px">LLM</p>
+
+      <p class="t lab fragment" data-fragment-index="0" style="left:600px;top:515px">Sensory input</p>
+      <p class="t sub fragment" data-fragment-index="0" style="left:600px;top:580px">you see, you hear</p>
+      <p class="t term fragment" data-fragment-index="0" style="left:600px;top:770px">Tokenization</p>
+      <p class="t ex fragment" data-fragment-index="0" style="left:600px;top:850px">hi → 1</p>
+
+      <p class="t lab fragment" data-fragment-index="1" style="left:1080px;top:515px">Processing</p>
+      <p class="t sub fragment" data-fragment-index="1" style="left:1080px;top:580px">what you think</p>
+      <p class="t term fragment" data-fragment-index="1" style="left:1080px;top:770px">Inference</p>
+      <p class="t ex fragment" data-fragment-index="1" style="left:1080px;top:850px">1 → 2</p>
+
+      <p class="t lab fragment" data-fragment-index="2" style="left:1560px;top:515px">Output</p>
+      <p class="t sub fragment" data-fragment-index="2" style="left:1560px;top:580px">you speak, you write</p>
+      <p class="t term fragment" data-fragment-index="2" style="left:1560px;top:770px">Output</p>
+      <p class="t ex fragment" data-fragment-index="2" style="left:1560px;top:850px">2 → hello</p>
+
+      <p class="t cap fragment" data-fragment-index="3" style="top:975px">Very similar to human minds.</p>
+      <aside class="notes">You see/hear → think → speak/write. The LLM does the same: tokenization → inference → output. Four clicks.</aside>
+    </section>
+
+    <!-- 6c · Context length (from context-window-talk #/13) -->
+    <section class="abs" data-game>
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true"><g data-g="m"></g></svg>
+      <p class="t ex ctx-lab" style="left:960px;top:160px">Context length</p>
+      <p class="t box-label" style="left:960px;top:410px">AI Model</p>
+      <p class="t game fragment" style="left:960px;top:820px">The game in AI is about <span class="hl">context engineering</span>.</p>
+      <aside class="notes">The model only sees what fits inside its context length. One click: the game in AI is about context engineering. Next: watch the tokens fill it up live.</aside>
     </section>
 
     <!-- 7 · EMBEDDED DEMO 1: Context Window Tub + Chat (4:30–6:00) -->
@@ -843,6 +887,57 @@ Reveal.initialize({
   k.layer('p2').appendChild(k.rc.rectangle(760, 370, 400, 220, Kit.O(91)));
   k.arrow(k.layer('p2'), 1180, 480, 1300, 480, 101);
   k.arrow(k.layer('p3'), 1420, 480, 1580, 480, 111);
+})();
+
+// You ↔ LLM, with doodles: eye + ear → brain → mouth (ported from context-window-talk).
+(() => {
+  const y = Kit.sketch(document.querySelector('[data-you]'));
+  const O = (seed, x = {}) => Kit.O(seed, { roughness: 1.2, bowing: 1.4, ...x });
+  const doodle = (grp, d, seed, extra = {}) => grp.appendChild(y.rc.path(d, { ...O(seed), roughness: 0.9, ...extra }));
+  y.layer('base').appendChild(y.rc.line(320, 665, 1800, 665, O(150, { strokeWidth: 2, stroke: '#5b5750' })));
+
+  const c1 = y.layer('c1');
+  doodle(c1, 'M440,360 Q530,295 620,360 Q530,425 440,360 Z', 151);
+  c1.appendChild(y.rc.circle(530, 360, 70, O(152)));
+  c1.appendChild(y.rc.circle(530, 360, 26, O(153, { fill: '#f3efe7', fillStyle: 'solid' })));
+  doodle(c1, 'M680,300 C730,295 750,335 742,368 C735,395 712,402 708,425 C704,448 680,452 668,436', 154);
+  doodle(c1, 'M694,332 C714,334 718,356 704,370', 155);
+
+  const c2 = y.layer('c2'), bx = 1080, by = 360, s = 0.42;
+  y.arrow(c2, 790, 360, 930, 360, 161, { bend: 10 });
+  const base = [[-290, 30], [-285, -70], [-230, -160], [-140, -215], [-30, -235], [80, -225], [180, -190], [255, -120],
+                [290, -30], [275, 60], [220, 115], [120, 140], [10, 150], [-100, 145], [-200, 120], [-265, 85]];
+  let bd = '';
+  base.forEach((pt, i) => {
+    const nb = base[(i + 1) % base.length];
+    const a = [bx + pt[0] * s, by + pt[1] * s], b = [bx + nb[0] * s, by + nb[1] * s];
+    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, vx = mx - bx, vy = my - (by - 8);
+    const len = Math.hypot(vx, vy), bump = Math.hypot(b[0] - a[0], b[1] - a[1]) * (i % 2 ? 0.34 : 0.28);
+    bd += (i ? '' : `M${a[0]},${a[1]} `) + `Q${(mx + vx / len * bump).toFixed(1)},${(my + vy / len * bump).toFixed(1)} ${b[0]},${b[1]} `;
+  });
+  doodle(c2, bd + 'Z', 162, { roughness: 0.6 });
+  ['M40,-232 C10,-190 60,-160 30,-120 C0,-80 40,-60 10,-20',
+   'M-215,70 C-150,40 -60,60 0,30 C40,10 90,10 130,-35',
+   'M-175,-160 C-155,-185 -125,-185 -110,-160 C-95,-135 -65,-140 -55,-165',
+   'M130,-85 C150,-60 180,-60 195,-85 C210,-110 240,-105 250,-80',
+   'M60,152 C65,200 70,235 60,280',
+   'M120,155 C118,200 125,240 118,280'
+  ].forEach((f, i) => doodle(c2, f.replace(/(-?\d+),(-?\d+)/g, (_, X, Y) => `${(bx + X * s).toFixed(1)},${(by + Y * s).toFixed(1)}`), 163 + i, { roughness: 0.5 }));
+
+  const c3 = y.layer('c3');
+  y.arrow(c3, 1240, 360, 1390, 360, 171, { bend: 10 });
+  doodle(c3, 'M1450,365 Q1530,325 1610,365 Q1530,420 1450,365 Z', 181);
+  doodle(c3, 'M1450,365 Q1530,378 1610,365', 182);
+  doodle(c3, 'M1640,340 Q1656,365 1640,390', 183);
+  doodle(c3, 'M1665,320 Q1690,365 1665,410', 184);
+  doodle(c3, 'M1690,300 Q1724,365 1690,430', 185);
+})();
+
+// AI Model inside its context length (ported from context-window-talk).
+(() => {
+  const k = Kit.sketch(document.querySelector('[data-game]'));
+  k.layer('m').appendChild(k.rc.rectangle(710, 300, 500, 220, Kit.O(601)));
+  k.layer('m').appendChild(k.rc.rectangle(380, 200, 1160, 420, Kit.O(602, { stroke: Kit.YEL, strokeLineDash: [16, 12] })));
 })();
 
 // Slide 8: Einstein → Mr. Bean setup sketch
