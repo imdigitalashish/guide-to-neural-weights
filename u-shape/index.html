@@ -2,132 +2,48 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>U-Shaped Attention — Live Text &amp; Attention Profile</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>U-Shaped Attention · Tub → Tip → Needle</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="ui/style.css">
 </head>
 <body>
-<div class="shell" id="shell" data-zone="mid">
+<canvas id="stage" role="img" aria-label="Your prompt as blocks in a tub. Tipped flat, each block rises to the attention the model gives that part of the prompt: tall at the start and end, flat in the middle."></canvas>
 
-  <header class="topbar">
-    <div class="top-left">
-      <a class="back-link" id="back-link" href="../deck/">← Slides</a>
-      <h1>U-Shaped Attention</h1>
-      <span class="pos-pill" id="pos-pill"><i class="dot"></i><span id="pos-label">Key fact at 50% · Lost in the middle</span></span>
-    </div>
-    <div class="top-right">
-      <button type="button" class="btn btn-fix" id="btn-fix" aria-pressed="false" title="Ask the question before and after the document (Q)">
-        <span class="chk"></span>Ask Question Before + After (Fix)
-      </button>
-    </div>
-  </header>
+<header class="top">
+  <a class="back-link" href="../deck/">← Slides</a>
+  <h1 id="headline" aria-live="polite">Your prompt</h1>
+</header>
 
-  <main class="workspace">
-
-    <!-- LEFT: Real-Time Measured U-Shaped Attention & Recall Graphs -->
-    <section class="panel graph-panel" aria-label="Measured U-shaped attention and recall graphs">
-      <div class="panel-head">
-        <div class="graph-title">
-          <h2>Attention &amp; Recall Across Your Text</h2>
-          <span class="sub">Token 0 sink (35.7%) + 60-bin U-curve · tracked live to your key fact</span>
-        </div>
-        <div class="kpis">
-          <div class="kpi">
-            <span class="k">Fact Depth</span>
-            <b class="v zone-val" id="kpi-depth">50%</b>
-          </div>
-          <div class="kpi">
-            <span class="k">Needle Attn</span>
-            <b class="v zone-val" id="kpi-attn">0.51×</b>
-          </div>
-          <div class="kpi">
-            <span class="k">8K Recall</span>
-            <b class="v zone-val" id="kpi-recall">8/10</b>
-          </div>
-        </div>
-      </div>
-
-      <div class="plots-stack">
-        <div class="plot-card">
-          <div class="plot-meta">
-            <span><b>1 · Attention Profile</b> (per token, × uniform share)</span>
-            <span class="m-tag">Measured · Qwen2.5-0.5B · 2K · 14H × 24L</span>
-          </div>
-          <svg id="attn-svg" viewBox="0 0 920 235" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Attention sink and U-shaped attention profile across document depth"></svg>
-        </div>
-
-        <div class="plot-card">
-          <div class="plot-meta">
-            <span><b>2 · Measured Recall by Position</b> (9 competing look-alikes)</span>
-            <span class="m-tag">Measured · Qwen2.5-3B · 8K · n = 10 books/depth</span>
-          </div>
-          <svg id="recall-svg" viewBox="0 0 920 205" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Measured recall by needle depth at 8K context"></svg>
-        </div>
-      </div>
-
-      <div class="evidence-bar" id="evidence-bar">
-        <div class="ev-left" id="ev-text">Loading measured runs…</div>
-        <div class="ev-cited"><b>Cited (Liu et al. 2023):</b> GPT-3.5-Turbo 20-doc QA — <span>53.8%</span> in middle vs <span>56.1%</span> with no docs</div>
-      </div>
-    </section>
-
-    <!-- RIGHT: Live Document Paste / Edit + Attention Heatmap -->
-    <section class="panel editor-panel" aria-label="Live document and key fact editor">
-      <div class="panel-head">
-        <div class="ed-title">
-          <h2>Paste or Edit Text</h2>
-          <span class="ed-sub" id="ed-stats">0 words</span>
-        </div>
-        <div class="seg" id="mode-seg" role="group" aria-label="Editor view mode">
-          <button type="button" data-mode="heatmap" aria-pressed="true">Attention Heatmap</button>
-          <button type="button" data-mode="edit" aria-pressed="false">Write / Paste</button>
-        </div>
-      </div>
-
-      <div class="fact-box">
-        <div class="fact-head">
-          <label for="fact-input">★ Tracked Critical Rule / Fact</label>
-          <div class="place-btns" id="place-btns">
-            <button type="button" data-pos="start">Start (0%)</button>
-            <button type="button" data-pos="middle">Middle (50%)</button>
-            <button type="button" data-pos="end">End (100%)</button>
-          </div>
-        </div>
-        <input id="fact-input" type="text" value="CRITICAL RULE: Never process refunds older than 14 days without VP sign-off.">
-      </div>
-
-      <div class="preset-bar" id="preset-bar">
-        <button type="button" class="p-btn active" data-preset="agents">AGENTS.md Rules</button>
-        <button type="button" class="p-btn" data-preset="rag">RAG Multi-Doc</button>
-        <button type="button" class="p-btn" data-preset="wifi">Venue Wi-Fi + Look-alikes</button>
-        <button type="button" class="p-btn p-add" id="btn-pad-top">+ Paste text above</button>
-        <button type="button" class="p-btn p-add" id="btn-pad-bot">+ Paste text below</button>
-      </div>
-
-      <div class="doc-area">
-        <textarea id="doc-input" hidden placeholder="Paste any long document, AGENTS.md, or RAG prompt here. Include your tracked rule anywhere inside to see where it lands on the U-curve..."></textarea>
-        <div id="doc-heatmap" class="doc-heatmap" aria-label="Live attention heatmap over your text"></div>
-      </div>
-
-      <div class="ed-foot">
-        <span class="heat-legend">
-          <i class="sw sw-hi"></i>High attention (start / end)
-          <i class="sw sw-mid"></i>Low attention trough (middle)
-          <i class="sw sw-fact"></i>Tracked fact
-        </span>
-        <span class="ed-tip" id="ed-tip">Click “Write / Paste” to edit or paste your own text</span>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="foot">
-    <span><b>Measured:</b> Attention — Qwen2.5-0.5B (2K, 14H×24L, 10 haystacks) · Recall — Qwen2.5-3B (8K, 10 Project Gutenberg books + 9 look-alikes)</span>
-    <span><b>Cited:</b> Liu et al. 2023 (Lost in the Middle) · Xiao et al. 2023 (Attention Sinks)</span>
-  </footer>
-
+<div class="big" id="big">
+  <b id="big-num">2.22×</b>
+  <span>attention on the fact</span>
 </div>
+
+<section class="ask" id="ask" aria-label="Ask the question before and after the document">
+  <div class="ask-grid">
+    <span class="slot"></span>
+    <div class="doc" id="doc-once"></div>
+    <span class="q">?</span>
+    <b class="score lo" id="score-once">8/10</b>
+
+    <span class="q q-new">?</span>
+    <div class="doc" id="doc-twice"></div>
+    <span class="q">?</span>
+    <b class="score hi" id="score-twice">10/10</b>
+  </div>
+  <p class="ask-note" id="ask-note">fact at 50% · in my test</p>
+</section>
+
+<footer class="foot">
+  <span class="src">Attention: Qwen2.5-0.5B · Recall: Qwen2.5-3B (measured)</span>
+  <nav class="nav" aria-label="Beats">
+    <button type="button" class="arrow" id="btn-prev" aria-label="Previous beat">‹</button>
+    <span class="dots" id="dots"></span>
+    <button type="button" class="arrow" id="btn-next" aria-label="Next beat">›</button>
+  </nav>
+</footer>
+
 <script src="ui/app.js"></script>
 </body>
 </html>

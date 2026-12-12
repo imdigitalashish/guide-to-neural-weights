@@ -1,472 +1,868 @@
 (() => {
-  if (window.self !== window.top) document.body.classList.add('is-embedded');
+  'use strict';
 
-  const PRESETS = {
-    agents: {
-      fact: 'CRITICAL RULE: Never process refunds older than 14 days without VP sign-off.',
-      lines: [
-        'Policy 01: Always greet customers politely and verify their order ID before responding.',
-        'Policy 02: Standard domestic shipping takes 3–5 business days across tier-1 cities.',
-        'Policy 03: Express delivery upgrades are free for orders above ₹2,500.',
-        'Policy 04: Promo codes cannot be stacked with seasonal clearance discounts.',
-        'Policy 05: Address changes are permitted until the warehouse prints the dispatch label.',
-        'Policy 06: Damaged items require a photo within 48 hours of delivery confirmation.',
-        'Policy 07: Gift cards expire 12 months from the date of issue and are non-transferable.',
-        'Policy 08: Warranty replacements ship via ground courier once the serial number matches.',
-        'Policy 09: Subscription renewals notify the customer 72 hours before billing.',
-        'Policy 10: Enterprise accounts with SLA tier-1 route escalations directly to account ops.',
-        'Policy 11: International customs duties are paid by the recipient at delivery.',
-        'Policy 12: Log every resolved ticket with category tag, order ID, and resolution time.'
-      ]
-    },
-    rag: {
-      fact: 'Doc 6 (Production Runbook): Primary checkout database failover port is 47291.',
-      lines: [
-        'Doc 1 (Staging): Staging analytics proxy runs on port 51020 behind internal VPN.',
-        'Doc 2 (File Server): Internal asset file server listens on admin port 52731.',
-        'Doc 3 (Metrics): Prometheus scraper scrapes node metrics on port 9100 every 15s.',
-        'Doc 4 (Cache): Regional Redis replica cluster serves read traffic on port 6379.',
-        'Doc 5 (Search): Document search index exposes gRPC health checks on port 8084.',
-        'Doc 7 (Billing): Sandbox invoice webhook worker receives test hooks on port 44120.',
-        'Doc 8 (Auth): OAuth token introspection service runs on port 8443 with mTLS.',
-        'Doc 9 (Queue): Background email worker pulls jobs from RabbitMQ on port 5672.',
-        'Doc 10 (CDN): Edge cache purge API runs on port 8801 with bearer token auth.'
-      ]
-    },
-    wifi: {
-      fact: 'The Wi-Fi password at the venue is blue-dorayaki-42.',
-      lines: [
-        'The Wi-Fi password at the library is silver-idli-15.',
-        'The Wi-Fi password at the hostel is purple-dhokla-72.',
-        'The Wi-Fi password at the canteen is silver-momo-71.',
-        'The Wi-Fi password at the gym is yellow-rasgulla-37.',
-        'The Wi-Fi password at the auditorium is brown-vada-46.',
-        'The Wi-Fi password at the guest house is pink-jalebi-89.',
-        'The Wi-Fi password at the staff room is purple-dhokla-87.',
-        'The Wi-Fi password at the admin block is pink-momo-22.',
-        'The Wi-Fi password at the sports complex is green-pakora-70.'
-      ]
+  const EMBEDDED = window.self !== window.top;
+  if (EMBEDDED) document.body.classList.add('is-embedded');
+
+  const $ = id => document.getElementById(id);
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d');
+  const headlineEl = $('headline');
+  const bigEl = $('big');
+  const bigNum = $('big-num');
+  const askEl = $('ask');
+  const dotsEl = $('dots');
+  const rootStyle = document.documentElement.style;
+  const css = getComputedStyle(document.documentElement);
+  const SANS = css.getPropertyValue('--sans').trim() || 'system-ui, sans-serif';
+  const MONO = css.getPropertyValue('--mono').trim() || 'monospace';
+
+  const COL = {
+    bg: '#09090b', fg: '#f4f4f5', muted: '#a1a1aa', faint: '#71717a',
+    blue: '#60a5fa', green: '#6fcf97', amber: '#ffd45c', red: '#ff6f61'
+  };
+  const BLOCK = {
+    sink: { fill: '#27272a', stroke: '#a1a1aa', line: '#5b5b63' },
+    you: { fill: '#1e3a5f', stroke: '#60a5fa', line: '#3d6da6' },
+    doc: { fill: '#3b2e13', stroke: '#ffd45c', line: '#8a7330' }
+  };
+  const BAR = { fill: '#60a5fa', stroke: '#93c5fd' };
+  const PILLAR = { fill: '#3f3f46', stroke: '#a1a1aa' };
+  const FACT_TUB = { fill: '#3a1714', stroke: '#ff6f61', text: '#ffd3ce' };
+  const FACT_BAR = { fill: '#ff6f61', stroke: '#ffb4ac', text: '#1a0806' };
+
+  // Built-in copy of the measured numbers, replaced by data/*.json on load.
+  //   slices: per-token attention in 20 equal slices of tokens 1..T-1, ÷ fair share (1/T)
+  //   needle: attention per needle token at each depth, ÷ fair share
+  const DATA = {
+    T: 1941,
+    doc: [38, 1912],
+    sink: 0.35742,
+    slices: [1.62, 0.27, 0.08, 0.15, 0.2, 0.11, 0.28, 0.1, 0.13, 0.11, 0.09, 0.08, 0.22, 0.17, 0.11, 0.29, 0.16, 0.16, 0.36, 8.15],
+    depths: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+    needle: [2.22, 0.69, 0.73, 0.97, 0.77, 0.51, 0.71, 0.63, 0.83, 1.03, 3.79],
+    once: [10, 8, 8, 10, 8, 8, 8, 10, 10, 10, 10],
+    twice: [9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
+    n: 10
+  };
+  const NSLICE = 20;
+  const NCOL = NSLICE + 1; // column 0 is token 0
+
+  const STEPS = [
+    'Your prompt',
+    'Where the model looks',
+    'Where the model looks',
+    'Same fact, new place',
+    'Same fact, new place',
+    'Same fact, new place',
+    'Ask twice'
+  ];
+  const LAST = STEPS.length - 1;
+
+  // ---------- math ----------
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+  const easeInOutSine = t => -(Math.cos(Math.PI * t) - 1) / 2;
+  const easeOutBounce = t => {
+    const n = 7.5625, d = 2.75;
+    if (t < 1 / d) return n * t * t;
+    if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75;
+    if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375;
+    return n * (t -= 2.625 / d) * t + 0.984375;
+  };
+  const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => {
+    const x = hexRgb(a), y = hexRgb(b);
+    return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], t))).join(',')})`;
+  };
+  const rng = (seed => () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  })(20261010);
+
+  // Monotone cubic through the measured points: no overshoot, no fitted shape.
+  function monotone(xs, ys) {
+    const n = xs.length;
+    const d = [], m = new Array(n);
+    for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue; }
+      const a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+      if (s > 9) { const t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
     }
+    return x => {
+      let i = 0;
+      while (i < n - 2 && x > xs[i + 1]) i++;
+      const h = xs[i + 1] - xs[i], t = clamp((x - xs[i]) / h), t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * h * m[i]
+        + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * h * m[i + 1];
+    };
+  }
+  let curve = monotone(DATA.depths, DATA.needle);
+  const nearestDepth = d => {
+    let best = 0;
+    DATA.depths.forEach((v, i) => { if (Math.abs(v - d) < Math.abs(DATA.depths[best] - d)) best = i; });
+    return best;
   };
 
-  const PAD_SNIPPETS = [
-    'Background context: log rotation archives stdout daily and retains 30 days of cold backups.',
-    'Reference note: retry backoff starts at 250ms with exponential jitter capped at 8 seconds.',
-    'Supplemental chunk: telemetry spans propagate traceparent headers across all worker queues.',
-    'Appendix entry: batch ingestion validates schema version before committing rows to storage.'
-  ];
-
-  const shell = document.getElementById('shell');
-  const posLabel = document.getElementById('pos-label');
-  const btnFix = document.getElementById('btn-fix');
-  const kpiDepth = document.getElementById('kpi-depth');
-  const kpiAttn = document.getElementById('kpi-attn');
-  const kpiRecall = document.getElementById('kpi-recall');
-  const attnSvg = document.getElementById('attn-svg');
-  const recallSvg = document.getElementById('recall-svg');
-  const evText = document.getElementById('ev-text');
-  const edStats = document.getElementById('ed-stats');
-  const modeSeg = document.getElementById('mode-seg');
-  const factInput = document.getElementById('fact-input');
-  const docInput = document.getElementById('doc-input');
-  const docHeatmap = document.getElementById('doc-heatmap');
-  const presetBar = document.getElementById('preset-bar');
-  const placeBtns = document.getElementById('place-btns');
-  const btnPadTop = document.getElementById('btn-pad-top');
-  const btnPadBot = document.getElementById('btn-pad-bot');
-
-  let attnData = null;
-  let recallData = null;
-  let fixOn = false;
-  let viewMode = 'heatmap'; // 'heatmap' | 'edit'
-  let padCounter = 0;
-
-  function buildDocWithFact(lines, fact, targetDepth) {
-    const clean = lines.filter(l => l.trim() && l.trim() !== fact.trim());
-    const idx = Math.round(targetDepth * clean.length);
-    const out = [...clean];
-    out.splice(idx, 0, fact);
-    return out.join('\n');
-  }
-
-  function loadPreset(key, depth = 0.5) {
-    const p = PRESETS[key];
-    if (!p) return;
-    factInput.value = p.fact;
-    docInput.value = buildDocWithFact(p.lines, p.fact, depth);
-    presetBar.querySelectorAll('.p-btn[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === key));
-    render();
-  }
-
-  function getFactDepth() {
-    const text = docInput.value;
-    const fact = factInput.value.trim();
-    if (!text.trim()) return { depth: 0.5, found: false, words: 0 };
-    const words = text.trim().split(/\s+/).length;
-    if (!fact) return { depth: 0.5, found: false, words };
-    const idx = text.indexOf(fact);
-    if (idx === -1) {
-      // Fallback: case-insensitive search on first 24 chars
-      const lowIdx = text.toLowerCase().indexOf(fact.slice(0, 24).toLowerCase());
-      if (lowIdx === -1) return { depth: 0.5, found: false, words };
-      const denom = Math.max(1, text.length - fact.length);
-      return { depth: Math.max(0, Math.min(1, lowIdx / denom)), found: true, words };
+  // ---------- data ----------
+  function slicesFrom(nn, count) {
+    const T = nn.tokens, per = new Float64Array(T);
+    per[0] = nn.sink;
+    for (let t = 1; t < nn.doc_span[0]; t++) per[t] = nn.prefix_rest_per_token;
+    const fill = (edges, vals) => vals.forEach((v, i) => { for (let t = edges[i]; t < edges[i + 1]; t++) per[t] = v; });
+    fill(nn.bin_edges, nn.bins);
+    fill(nn.tail_edges, nn.tail_bins);
+    const out = [];
+    for (let k = 0; k < count; k++) {
+      const s = 1 + Math.round(k * (T - 1) / count), e = 1 + Math.round((k + 1) * (T - 1) / count);
+      let sum = 0;
+      for (let t = s; t < e; t++) sum += per[t];
+      out.push(sum / (e - s) / nn.uniform);
     }
-    const denom = Math.max(1, text.length - fact.length);
-    return { depth: Math.max(0, Math.min(1, idx / denom)), found: true, words };
+    return out;
   }
 
-  function moveFactTo(targetDepth) {
-    const fact = factInput.value.trim();
-    if (!fact) return;
-    const lines = docInput.value.split('\n').filter(l => l.trim() !== fact);
-    const idx = Math.round(targetDepth * lines.length);
-    lines.splice(idx, 0, fact);
-    docInput.value = lines.join('\n');
-    render();
+  async function loadData() {
+    const get = url => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(`${url}: HTTP ${r.status}`))));
+    try {
+      const [att, rec] = await Promise.all([get('data/attention.json'), get('data/recall.json')]);
+      const run = att.runs['lookalikes-after'];
+      const nn = run.no_needle;
+      DATA.T = nn.tokens;
+      DATA.doc = nn.doc_span.slice();
+      DATA.sink = nn.sink;
+      DATA.slices = slicesFrom(nn, NSLICE);
+      DATA.depths = run.by_depth.map(b => b.depth);
+      DATA.needle = run.by_depth.map(b => (b.needle_mass / (b.needle_span[1] - b.needle_span[0])) / b.uniform);
+      const pts = c => rec.conditions[c].by_length['8192'].points;
+      DATA.once = pts('lookalikes-after').map(p => p.correct);
+      DATA.twice = pts('lookalikes-both').map(p => p.correct);
+      DATA.n = pts('lookalikes-after')[0].n;
+    } catch (err) {
+      console.warn('U-shape: using the built-in copy of the measured numbers.', err && err.message);
+    }
+    curve = monotone(DATA.depths, DATA.needle);
+    lastIdx = -1;
+    layout();
+    buildAsk();
   }
 
-  function getNeedleMultiples(runObj) {
-    if (!runObj || !runObj.by_depth) return [];
-    return runObj.by_depth.map(pt => {
-      const spanLen = Math.max(1, pt.needle_span[1] - pt.needle_span[0]);
-      const perTok = pt.needle_mass / spanLen;
-      return { depth: pt.depth, mult: perTok / pt.uniform };
+  // ---------- layout ----------
+  const L = {};
+  let W = 0, H = 0;
+
+  function layout() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const phone = W < 720;
+    L.phone = phone;
+    let u, padX, topY, bigTop;
+    if (phone) {
+      u = 1;
+      padX = 16;
+      topY = 22;
+      L.px0 = 46;
+      L.px1 = W - 26;
+      L.pyTop = Math.min(200, Math.max(150, H * 0.235));
+      L.pyBase = H - 160;
+      bigTop = L.pyTop - 108;
+    } else {
+      u = Math.min(W / 1920, H / 1036);
+      padX = Math.max(20, (W - 1632 * u) / 2);
+      topY = 44 * u;
+      L.px0 = padX + 70 * u;
+      L.px1 = W - padX;
+      L.pyTop = 200 * u;
+      L.pyBase = H - 170 * u;
+      bigTop = 186 * u;
+    }
+    L.u = u;
+    L.plotH = L.pyBase - L.pyTop;
+    L.colW = (L.px1 - L.px0) / NCOL;
+    L.bw = L.colW * 0.8;
+    L.bh = phone ? Math.min(26, L.colW * 1.6) : Math.min(50 * u, L.colW * 0.62);
+    L.gap = phone ? 3 : 7 * u;
+    L.floorPad = phone ? 3 : 6 * u;
+    L.factW = phone ? Math.max(L.bw, 32) : L.bw * 1.08;
+    L.factH = phone ? 18 : L.bh;
+    L.tubH = stackH(4) + (phone ? 56 : 100 * u);
+    L.tubL = L.px0 - (phone ? 8 : 18 * u);
+    L.tubR = L.px1 + (phone ? 8 : 18 * u);
+    L.lift = Math.max(0, (L.plotH - L.tubH) * 0.42);
+    L.dropDist = L.tubH + (phone ? 90 : 160 * u);
+    L.k2 = (L.plotH - L.factH - (phone ? 10 : 16 * u)) / Math.max(...DATA.slices);
+    L.k3 = (L.plotH * 0.84) / Math.max(...DATA.needle);
+    L.pillarTop = L.pyTop - (phone ? 26 : 40 * u);
+    L.minBar = phone ? 2 : 3;
+    L.fs = (desk, ph) => (phone ? ph : desk * u);
+
+    rootStyle.setProperty('--u', String(phone ? 1 : u));
+    rootStyle.setProperty('--pad-x', `${padX}px`);
+    rootStyle.setProperty('--top-y', `${topY}px`);
+    rootStyle.setProperty('--big-top', `${bigTop}px`);
+    rootStyle.setProperty('--plot-l', `${L.px0}px`);
+    rootStyle.setProperty('--plot-r', `${L.px1}px`);
+    rootStyle.setProperty('--plot-top', `${L.pyTop}px`);
+    rootStyle.setProperty('--plot-base', `${L.pyBase}px`);
+    factBottom = null;
+  }
+  const stackH = n => L.floorPad + n * (L.bh + L.gap) - L.gap;
+
+  // Depth of the fact in the document → x. Beat 2 maps via its token position in the
+  // whole prompt (columns); beat 3 spreads document depth 0–100% over the plot.
+  const tokFrac = d => (DATA.doc[0] + d * (DATA.doc[1] - DATA.doc[0]) - 1) / (DATA.T - 1);
+  const x2 = d => L.px0 + L.colW * (1 + NSLICE * tokFrac(d));
+  const x3 = d => L.px0 + d * (L.px1 - L.px0);
+  const xD = (d, e) => lerp(x2(d), x3(d), e);
+  const depthAtX = (x, e) => clamp((x - xD(0, e)) / (xD(1, e) - xD(0, e)));
+  const colOfX = x => clamp(Math.floor((x - L.px0) / L.colW), 1, NSLICE);
+  const colLeft = c => L.px0 + c * L.colW;
+  const barH = c => (c === 0 ? L.pyBase - L.pillarTop : Math.max(L.minBar, DATA.slices[c - 1] * L.k2));
+
+  // ---------- blocks ----------
+  let blocks = [];
+  const fact = { col: 11, order: 0, rot0: 0.2 };
+  let pourCount = 0;
+
+  function buildBlocks() {
+    blocks = [];
+    fact.col = colOfX(x2(0.5));
+    let order = 0;
+    for (let c = 0; c < NCOL; c++) {
+      const n = c === 0 ? 1 : 3;
+      for (let k = 0; k < n; k++) {
+        const kind = c === 0 ? 'sink' : (c === 1 && k === 0) || (c === NSLICE && k === n - 1) ? 'you' : 'doc';
+        blocks.push({
+          c, k, n, kind, order: order++,
+          rot0: (rng() - 0.5) * 0.5,
+          rest: (rng() - 0.5) * 0.07,
+          jx: (rng() - 0.5) * 0.1,
+          l1: 0.42 + rng() * 0.34,
+          l2: rng() < 0.55 ? 0.2 + rng() * 0.3 : 0
+        });
+      }
+      if (c === fact.col) fact.order = order++;
+    }
+    pourCount = order;
+  }
+
+  let pourStart = 0;
+  const DROP_GAP = 0.03, DROP_DUR = 0.55, DROP_DELAY = 0.35;
+  function drop(order, now) {
+    const tau = (now - pourStart) / 1000 - (DROP_DELAY + order * DROP_GAP);
+    if (tau <= 0) return { off: -L.dropDist, rot: 1, alpha: 0 };
+    const p = Math.min(1, tau / DROP_DUR);
+    return { off: -(1 - easeOutBounce(p)) * L.dropDist, rot: 1 - easeOutCubic(p), alpha: Math.min(1, tau / 0.06) };
+  }
+
+  // ---------- state ----------
+  const anim = { tip: 0, needle: 0, ask: 0 };
+  const target = { tip: 0, needle: 0, ask: 0 };
+  const SPEED = { tip: 1 / 1.6, needle: 1 / 1.1, ask: 1 / 0.5 };
+  let step = 0;
+  let factD = 0.5, factVel = 0, factTw = null, factBottom = null;
+  let pinD = 0, pinTw = null, trailFloor = 0;
+  let drag = null;
+  let touched = false;
+  let lastIdx = -1;
+
+  const tween = (from, to, dur, ease) => ({ from, to, t0: performance.now(), dur: Math.max(1, dur * 1000), ease });
+  const tweenAt = (tw, now) => {
+    const p = clamp((now - tw.t0) / tw.dur);
+    return { v: lerp(tw.from, tw.to, tw.ease(p)), done: p >= 1 };
+  };
+
+  function goTo(i) {
+    i = clamp(Math.round(i), 0, LAST);
+    const prev = step;
+    const jump = Math.abs(i - prev) > 1;
+    step = i;
+    target.tip = i >= 1 ? 1 : 0;
+    target.needle = i >= 3 ? 1 : 0;
+    target.ask = i === LAST ? 1 : 0;
+
+    if (i <= 2) {
+      const goal = i === 2 ? 1 : 0.5;
+      factVel = 0;
+      if (jump) { factD = goal; factTw = null; }
+      else if (Math.abs(goal - factD) > 1e-3) factTw = tween(factD, goal, i === 2 ? 1.25 : 0.9, easeInOut);
+    }
+    if (i >= 3) {
+      const goal = i === 3 ? 0 : i === 4 ? 0.5 : 1;
+      if (jump) {
+        pinD = goal; trailFloor = goal; pinTw = null;
+      } else {
+        if (prev < 3) { pinD = 0; trailFloor = 0; }
+        const back = goal < pinD;
+        if (back) trailFloor = goal;
+        if (Math.abs(goal - pinD) > 1e-3) {
+          pinTw = tween(pinD, goal, 0.45 + 2.5 * Math.abs(goal - pinD), easeInOutSine);
+          pinTw.back = back;
+        }
+      }
+    }
+    setHeadline(STEPS[i]);
+    syncDots();
+    askEl.classList.toggle('show', i === LAST);
+  }
+
+  function replay() {
+    pourStart = performance.now();
+    anim.tip = anim.needle = anim.ask = 0;
+    factD = 0.5; factTw = null; factVel = 0; factBottom = null;
+    pinD = 0; pinTw = null; trailFloor = 0;
+    step = 0;
+    goTo(0);
+  }
+
+  function setHeadline(text) {
+    if (headlineEl.textContent === text) return;
+    headlineEl.classList.add('swap');
+    clearTimeout(setHeadline.t);
+    setHeadline.t = setTimeout(() => {
+      headlineEl.textContent = text;
+      headlineEl.classList.remove('swap');
+    }, 170);
+  }
+
+  function syncDots() {
+    [...dotsEl.children].forEach((b, idx) => {
+      b.classList.toggle('on', idx === step);
+      b.setAttribute('aria-current', idx === step ? 'step' : 'false');
     });
   }
 
-  function interpArr(pts, depth, key) {
-    if (!pts.length) return 1;
-    if (depth <= pts[0].depth) return pts[0][key];
-    if (depth >= pts[pts.length - 1].depth) return pts[pts.length - 1][key];
-    for (let i = 1; i < pts.length; i++) {
-      if (depth <= pts[i].depth) {
-        const t = (depth - pts[i - 1].depth) / (pts[i].depth - pts[i - 1].depth);
-        return pts[i - 1][key] + t * (pts[i][key] - pts[i - 1][key]);
+  function navParent(dir) {
+    if (!EMBEDDED) return;
+    try { if (window.frameElement) window.frameElement.blur(); window.parent.focus(); } catch (_) { /* cross-origin */ }
+    window.parent.postMessage({ type: 'deck-nav', dir }, '*');
+  }
+  const next = () => (step < LAST ? goTo(step + 1) : navParent('next'));
+  const prev = () => (step > 0 ? goTo(step - 1) : navParent('prev'));
+
+  // ---------- update ----------
+  const canDrag = () => step >= 1 && step <= 5 && anim.tip > 0.9 && anim.ask < 0.1;
+
+  function update(dt, now) {
+    for (const k of Object.keys(anim)) {
+      const d = target[k] - anim[k], s = SPEED[k] * dt;
+      anim[k] = Math.abs(d) <= s ? target[k] : anim[k] + Math.sign(d) * s;
+    }
+    const eN = easeInOut(anim.needle);
+
+    if (drag && drag.mode === 'fact') {
+      factD += (drag.goal - factD) * (1 - Math.exp(-dt * 26));
+    } else if (factTw) {
+      const r = tweenAt(factTw, now);
+      factD = r.v;
+      if (r.done) factTw = null;
+    } else if (Math.abs(factVel) > 0.004) {
+      factD += factVel * dt;
+      factVel *= Math.exp(-3.4 * dt);
+      if (factD <= 0 || factD >= 1) { factD = clamp(factD); factVel = 0; }
+    }
+
+    if (drag && drag.mode === 'pin') {
+      pinD += (drag.goal - pinD) * (1 - Math.exp(-dt * 26));
+      trailFloor = Math.max(trailFloor, pinD);
+    } else if (pinTw) {
+      const r = tweenAt(pinTw, now);
+      pinD = r.v;
+      if (!pinTw.back) trailFloor = Math.max(trailFloor, pinD);
+      if (r.done) { pinTw = null; trailFloor = Math.max(trailFloor, pinD); }
+    }
+
+    // The fact sits on whatever column is under it.
+    const fx = factX(eN);
+    const goalBottom = colTop(colOfX(fx));
+    if (factBottom == null) factBottom = goalBottom;
+    factBottom += (goalBottom - factBottom) * (1 - Math.exp(-dt * 16));
+
+    const idx = nearestDepth(pinD);
+    if (idx !== lastIdx) {
+      lastIdx = idx;
+      const v = DATA.needle[idx];
+      bigNum.textContent = `${v.toFixed(2)}×`;
+      bigNum.classList.toggle('hi', v >= 1);
+      bigNum.classList.remove('pop');
+      void bigNum.offsetWidth;
+      bigNum.classList.add('pop');
+    }
+    bigEl.classList.toggle('show', anim.needle > 0.6 && anim.ask < 0.4);
+    document.body.classList.toggle('can-drag', canDrag());
+  }
+
+  function colProg(c) {
+    const delay = c === 0 ? 0.26 : 0.22 * ((c - 1) / (NSLICE - 1));
+    return easeInOut(clamp((anim.tip - 0.3 - delay) / 0.44));
+  }
+  const wallProg = () => easeInOut(clamp(anim.tip / 0.34));
+  const liftNow = () => L.lift * (1 - wallProg());
+  function colTop(c) {
+    const n = c === 0 ? 1 : 3;
+    return lerp(L.pyBase - liftNow() - stackH(n), L.pyBase - barH(c), colProg(c));
+  }
+  const factBlend = () => easeInOut(clamp((anim.tip - 0.25) / 0.6));
+  const factX = eN => lerp(colLeft(fact.col) + L.colW / 2, xD(factD, eN), factBlend());
+
+  // ---------- draw ----------
+  function roundRect(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  const font = (weight, size, fam = SANS) => `${weight} ${size}px ${fam}`;
+
+  function draw(now) {
+    ctx.clearRect(0, 0, W, H);
+    const u = L.u;
+    const A = 1 - easeInOut(anim.ask);
+    if (A <= 0.002) return;
+    const eN = easeInOut(anim.needle);
+    const wallP = wallProg();
+    const lift = liftNow();
+    const tipE = smooth(0.45, 1, anim.tip);
+    const barsA = 1 - smooth(0, 0.6, anim.needle);
+    const lineA = smooth(0.45, 1, anim.needle);
+    const kNow = lerp(L.k2, L.k3, eN);
+    const yV = v => L.pyBase - v * kNow;
+
+    drawTub(wallP, lift, A);
+    drawGrid(tipE, eN, barsA, yV, A);
+
+    // Word blocks → bars
+    for (const b of blocks) {
+      const e = colProg(b.c);
+      const dr = drop(b.order, now);
+      const x = colLeft(b.c) + (L.colW - L.bw) / 2 + b.jx * L.colW * (1 - e);
+      const fromB = L.pyBase - lift - L.floorPad - b.k * (L.bh + L.gap) + dr.off;
+      const Hc = barH(b.c);
+      const toB = L.pyBase - Hc * b.k / b.n;
+      const toH = Hc / b.n;
+      const h = lerp(L.bh, toH, e);
+      const y = lerp(fromB, toB, e) - h;
+      const pal = BLOCK[b.kind];
+      const end = b.c === 0 ? PILLAR : BAR;
+      const alpha = A * dr.alpha * barsA;
+      if (alpha <= 0.003) continue;
+      const solo = smooth(0.82, 1, e);
+      ctx.save();
+      ctx.globalAlpha = alpha * (1 - solo);
+      ctx.translate(x + L.bw / 2, y + h / 2);
+      ctx.rotate((b.rot0 * dr.rot + b.rest) * (1 - e));
+      roundRect(-L.bw / 2, -h / 2, L.bw, h, lerp(L.phone ? 3 : 8 * u, 2, e));
+      ctx.fillStyle = mix(pal.fill, end.fill, e);
+      ctx.fill();
+      ctx.lineWidth = L.phone ? 1 : 1.5;
+      ctx.strokeStyle = mix(pal.stroke, end.stroke, e);
+      ctx.stroke();
+      if (!L.phone && e < 0.5) {
+        ctx.globalAlpha = alpha * (1 - e * 2) * 0.9;
+        ctx.fillStyle = pal.line;
+        const lh = Math.max(3, h * 0.11), lx = -L.bw / 2 + L.bw * 0.16;
+        roundRect(lx, b.l2 ? -h * 0.2 - lh / 2 : -lh / 2, L.bw * b.l1, lh, lh / 2);
+        ctx.fill();
+        if (b.l2) { roundRect(lx, h * 0.2 - lh / 2, L.bw * b.l2, lh, lh / 2); ctx.fill(); }
+      }
+      ctx.restore();
+    }
+    // Whole bars, drawn once each column has finished turning into one.
+    for (let c = 0; c < NCOL; c++) {
+      const e = colProg(c);
+      const solo = smooth(0.82, 1, e);
+      if (solo <= 0) continue;
+      const Hc = barH(c) * e + (1 - e) * stackH(c === 0 ? 1 : 3);
+      const x = colLeft(c) + (L.colW - L.bw) / 2;
+      ctx.save();
+      ctx.globalAlpha = A * barsA * solo;
+      roundRect(x, L.pyBase - Hc, L.bw, Hc, 2);
+      ctx.fillStyle = c === 0 ? PILLAR.fill : BAR.fill;
+      ctx.fill();
+      ctx.restore();
+    }
+    drawPillarMarks(barsA, A);
+    drawFact(now, eN, barsA, A);
+    drawAxisLabels(wallP, lift, A);
+    drawNeedle(eN, lineA, yV, A);
+  }
+
+  function drawTub(wallP, lift, A) {
+    const u = L.u;
+    const yF = L.pyBase - lift;
+    const xl = L.tubL, xr = L.tubR, h = L.tubH;
+    const r = (L.phone ? 10 : 16 * u) * (1 - clamp(wallP * 3));
+    const wallA = 1 - smooth(0.55, 1, wallP);
+    ctx.save();
+    if (wallA > 0) {
+      ctx.globalAlpha = A * wallA;
+      ctx.beginPath();
+      ctx.moveTo(xl, yF - h);
+      ctx.lineTo(xl, yF - r);
+      ctx.quadraticCurveTo(xl, yF, xl + r, yF);
+      ctx.lineTo(xr - r, yF);
+      ctx.quadraticCurveTo(xr, yF, xr, yF - r);
+      ctx.lineTo(xr, yF - h);
+      ctx.closePath();
+      ctx.fillStyle = '#0b0b0f';
+      ctx.fill();
+    }
+    // Floor → x axis
+    ctx.globalAlpha = A;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = L.phone ? 2 : 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lerp(xl + r, L.px0 - 2, wallP), yF);
+    ctx.lineTo(lerp(xr - r, L.px1 + 2, wallP), yF);
+    ctx.stroke();
+    // Walls fold outward until the tub lies flat.
+    if (wallA > 0) {
+      ctx.globalAlpha = A * wallA;
+      const th = wallP * Math.PI / 2, len = h - r;
+      ctx.beginPath();
+      ctx.moveTo(xl - Math.sin(th) * len, yF - r - Math.cos(th) * len);
+      ctx.lineTo(xl, yF - r);
+      ctx.quadraticCurveTo(xl, yF, xl + r, yF);
+      ctx.moveTo(xr - r, yF);
+      ctx.quadraticCurveTo(xr, yF, xr, yF - r);
+      ctx.lineTo(xr + Math.sin(th) * len, yF - r - Math.cos(th) * len);
+      ctx.stroke();
+      if (wallP < 0.05) {
+        const lip = L.phone ? 6 : 10 * u;
+        ctx.beginPath();
+        ctx.moveTo(xl - lip, yF - h); ctx.lineTo(xl + 2, yF - h);
+        ctx.moveTo(xr - 2, yF - h); ctx.lineTo(xr + lip, yF - h);
+        ctx.stroke();
       }
     }
-    return pts[pts.length - 1][key];
+    ctx.restore();
   }
 
-  function nearestRecallPoint(points, depth) {
-    if (!points || !points.length) return null;
-    let best = points[0], bestD = Infinity;
-    for (const pt of points) {
-      const d = Math.abs(pt.depth - depth);
-      if (d < bestD) { bestD = d; best = pt; }
-    }
-    return best;
-  }
-
-  // Draw Plot 1: Isolated Token 0 Sink + 60-bin Measured Document Attention + Needle Attention U-Curve
-  function drawAttentionPlot(depth) {
-    if (!attnData) return;
-    const runKey = fixOn ? 'lookalikes-both' : 'lookalikes-after';
-    const run = attnData.runs[runKey] || attnData.runs['lookalikes-after'];
-    const nn = run.no_needle;
-    const sinkPct = (nn.sink * 100).toFixed(1);
-    const sinkMult = Math.round(nn.sink / nn.uniform);
-    const binsMult = nn.bins.map(b => b / nn.uniform);
-    const needlePts = getNeedleMultiples(run);
-
-    const VW = 920, VH = 235;
-    const sinkX = 40, sinkW = 50;
-    const docL = 176, docR = 894, docW = docR - docL;
-    const topY = 26, botY = 194, H = botY - topY;
-    // Log scale for per-token multiple: 0.05× .. 6× on document curve
-    const yLog = m => {
-      const lv = Math.log10(Math.max(0.05, Math.min(6, m)));
-      const frac = (lv - Math.log10(0.05)) / (Math.log10(6) - Math.log10(0.05));
-      return botY - frac * H;
+  function drawGrid(tipE, eN, barsA, yV, A) {
+    if (tipE <= 0) return;
+    const u = L.u;
+    const fsz = L.fs(18, 10);
+    ctx.save();
+    ctx.font = font(500, fsz, MONO);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const tick = (v, label, a, full) => {
+      if (a <= 0.01) return;
+      const y = yV(v);
+      if (y < L.pyTop - 30 * u) return;
+      ctx.globalAlpha = A * a;
+      ctx.strokeStyle = full ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(L.px0 - (full ? 0 : 6 * u), y); ctx.lineTo(full ? L.px1 : L.px0 + 6 * u, y); ctx.stroke();
+      ctx.fillStyle = COL.faint;
+      ctx.fillText(label, L.px0 - (L.phone ? 8 : 16 * u), y);
     };
+    tick(4, '4×', tipE * (1 - eN), true);
+    tick(8, '8×', tipE * (1 - eN), true);
+    tick(2, '2×', tipE * eN);
+    tick(3, '3×', tipE * eN);
+    tick(4, '4×', tipE * eN);
+    ctx.globalAlpha = A * tipE;
+    ctx.fillStyle = COL.faint;
+    ctx.fillText('0', L.px0 - (L.phone ? 8 : 16 * u), L.pyBase);
 
-    let s = '';
-
-    // Shaded middle valley (10%..60%)
-    const x10 = docL + 0.1 * docW, x60 = docL + 0.6 * docW;
-    s += `<rect x="${x10.toFixed(1)}" y="${topY}" width="${(x60 - x10).toFixed(1)}" height="${H}" fill="rgba(255,111,97,0.065)" />`;
-
-    // Horizontal log guides (0.1×, 0.5×, 1× even share, 4×)
-    for (const [val, lbl] of [[0.1, '0.1×'], [0.5, '0.5×'], [1, '1× even'], [4, '4×']]) {
-      const y = yLog(val);
-      s += `<line x1="${docL}" y1="${y.toFixed(1)}" x2="${docR}" y2="${y.toFixed(1)}" stroke="${val === 1 ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)'}" stroke-width="1" ${val === 1 ? 'stroke-dasharray="4 4"' : ''} />`;
-      s += `<text x="${docL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="${val === 1 ? '#a1a1aa' : '#71717a'}" font-size="10.5" font-family="ui-monospace,monospace">${lbl}</text>`;
-    }
-
-    // Isolated Token 0 Attention Sink bar on far left
-    s += `<rect x="${sinkX - 18}" y="${topY}" width="${sinkW + 36}" height="${H}" rx="8" fill="rgba(255,212,92,0.05)" stroke="rgba(255,212,92,0.2)" stroke-width="1" />`;
-    s += `<rect x="${sinkX}" y="${topY + 26}" width="${sinkW}" height="${H - 26}" rx="5" fill="rgba(255,212,92,0.28)" stroke="#ffd45c" stroke-width="1.5" />`;
-    s += `<text x="${sinkX + sinkW / 2}" y="${topY + 17}" text-anchor="middle" fill="#ffd45c" font-size="11.5" font-weight="700" font-family="ui-monospace,monospace">${sinkPct}%</text>`;
-    s += `<text x="${sinkX + sinkW / 2}" y="${topY + 54}" text-anchor="middle" fill="#fef3c7" font-size="10.5" font-weight="700" font-family="ui-monospace,monospace">${sinkMult}×</text>`;
-    s += `<text x="${sinkX + sinkW / 2}" y="${topY + 70}" text-anchor="middle" fill="#d4d4d8" font-size="9.5" font-family="-apple-system,sans-serif">parked</text>`;
-    s += `<text x="${sinkX + sinkW / 2}" y="${botY + 16}" text-anchor="middle" fill="#ffd45c" font-size="10.5" font-weight="600" font-family="ui-monospace,monospace">Token 0</text>`;
-    s += `<text x="${sinkX + sinkW / 2}" y="${botY + 30}" text-anchor="middle" fill="#71717a" font-size="9.5" font-family="ui-monospace,monospace">&lt;|im_start|&gt;</text>`;
-
-    // 60-bin measured background document attention line
-    const binPath = binsMult.map((m, i) => {
-      const x = docL + ((i + 0.5) / binsMult.length) * docW;
-      const y = yLog(m);
-      return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
-    s += `<path d="${binPath}" fill="none" stroke="rgba(161,161,170,0.45)" stroke-width="1.6" stroke-linejoin="round" />`;
-
-    // Needle's own attention U-curve (2.22× -> 0.51× -> 3.79×)
-    const uPath = needlePts.map((pt, i) => {
-      const x = docL + pt.depth * docW;
-      const y = yLog(pt.mult);
-      return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`;
-    }).join(' ');
-    s += `<path d="${uPath}" fill="none" stroke="#60a5fa" stroke-width="6" stroke-opacity="0.18" stroke-linecap="round" stroke-linejoin="round" />`;
-    s += `<path d="${uPath}" fill="none" stroke="#60a5fa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />`;
-    for (const pt of needlePts) {
-      const x = docL + pt.depth * docW;
-      const y = yLog(pt.mult);
-      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="#09090b" stroke="#60a5fa" stroke-width="1.8" />`;
-    }
-
-    // Legend top-right inside chart
-    s += `<text x="${docR - 4}" y="${topY + 14}" text-anchor="end" fill="#60a5fa" font-size="11" font-weight="600" font-family="-apple-system,sans-serif">● Needle attention (U-curve)</text>`;
-    s += `<text x="${docR - 180}" y="${topY + 14}" text-anchor="end" fill="#a1a1aa" font-size="11" font-family="-apple-system,sans-serif">━ Doc 60-bin baseline</text>`;
-
-    // Live depth crosshair from the Right text editor!
-    const curMult = interpArr(needlePts, depth, 'mult');
-    const xPin = docL + depth * docW;
-    const yPin = yLog(curMult);
-    const isMid = depth >= 0.1 && depth <= 0.65;
-    const col = isMid && !fixOn ? '#ff6f61' : '#6fcf97';
-    s += `<line x1="${xPin.toFixed(1)}" y1="${topY}" x2="${xPin.toFixed(1)}" y2="${botY}" stroke="${col}" stroke-width="2" stroke-dasharray="4 4" />`;
-    s += `<circle cx="${xPin.toFixed(1)}" cy="${yPin.toFixed(1)}" r="12" fill="${col}" fill-opacity="0.22" />`;
-    s += `<circle cx="${xPin.toFixed(1)}" cy="${yPin.toFixed(1)}" r="5.5" fill="${col}" stroke="#09090b" stroke-width="2" />`;
-
-    // Depth axis labels
-    for (const p of [0, 20, 40, 50, 60, 80, 100]) {
-      const x = docL + (p / 100) * docW;
-      s += `<text x="${x.toFixed(1)}" y="${botY + 17}" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-family="ui-monospace,monospace">${p}%</text>`;
-    }
-    s += `<text x="${docL + docW / 2}" y="${botY + 33}" text-anchor="middle" fill="#71717a" font-size="10.5" font-family="-apple-system,sans-serif">Position inside your pasted document (drag graph or edit text on right)</text>`;
-
-    attnSvg.innerHTML = s;
-    return curMult;
+    // 1× fair share
+    const y1 = yV(1);
+    ctx.globalAlpha = A * tipE;
+    ctx.strokeStyle = 'rgba(244, 244, 245, 0.42)';
+    ctx.lineWidth = L.phone ? 1.5 : 2;
+    ctx.setLineDash(L.phone ? [5, 5] : [10 * u, 9 * u]);
+    ctx.beginPath(); ctx.moveTo(L.px0, y1); ctx.lineTo(L.px1, y1); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = font(600, L.fs(22, 12), MONO);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(244, 244, 245, 0.7)';
+    ctx.fillText('1× fair share', (L.px0 + L.px1) / 2, y1 - (L.phone ? 7 : 14 * u));
+    ctx.restore();
   }
 
-  // Draw Plot 2: Measured 8K Recall Curve + Fix Overlay
-  function drawRecallPlot(depth) {
-    if (!recallData) return null;
-    const basePts = recallData.conditions['lookalikes-after'].by_length['8192'].points;
-    const fixPts = recallData.conditions['lookalikes-both'].by_length['8192'].points;
-    const activePts = fixOn ? fixPts : basePts;
-
-    const VW = 920, VH = 205;
-    const docL = 176, docR = 894, docW = docR - docL;
-    const topY = 20, botY = 166, H = botY - topY;
-    // Y axis: 5/10 .. 10/10 so the U dip is crisp and clearly scaled
-    const yOf = corr => botY - ((Math.max(5, corr) - 5) / 5) * H;
-
-    let s = '';
-    const x10 = docL + 0.1 * docW, x60 = docL + 0.6 * docW;
-    s += `<rect x="${x10.toFixed(1)}" y="${topY}" width="${(x60 - x10).toFixed(1)}" height="${H}" fill="rgba(255,111,97,0.07)" />`;
-    s += `<text x="${(x10 + x60) / 2}" y="${botY - 12}" text-anchor="middle" fill="rgba(255,111,97,0.75)" font-size="10.5" font-weight="600" font-family="ui-monospace,monospace">MIDDLE 10–60%: ${fixOn ? '60/60 WITH FIX' : '50/60 FOUND (ALL MISSES HERE)'}</text>`;
-
-    for (const c of [6, 8, 10]) {
-      const y = yOf(c);
-      s += `<line x1="${docL}" y1="${y.toFixed(1)}" x2="${docR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.065)" stroke-width="1" />`;
-      s += `<text x="${docL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#a1a1aa" font-size="11" font-family="ui-monospace,monospace">${c}/10</text>`;
-    }
-
-    // Left summary readout in margin (aligned under Token 0 slot)
-    const endSum = basePts.filter(p => p.depth === 0 || p.depth >= 0.7).reduce((a, p) => a + p.correct, 0);
-    const midSum = activePts.filter(p => p.depth >= 0.1 && p.depth <= 0.6).reduce((a, p) => a + p.correct, 0);
-    s += `<rect x="44" y="${topY + 12}" width="92" height="118" rx="8" fill="rgba(255,255,255,0.025)" stroke="rgba(255,255,255,0.08)" />`;
-    s += `<text x="90" y="${topY + 34}" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="-apple-system,sans-serif">Ends</text>`;
-    s += `<text x="90" y="${topY + 54}" text-anchor="middle" fill="#6fcf97" font-size="15" font-weight="700" font-family="ui-monospace,monospace">${endSum}/50</text>`;
-    s += `<text x="90" y="${topY + 86}" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="-apple-system,sans-serif">Middle</text>`;
-    s += `<text x="90" y="${topY + 106}" text-anchor="middle" fill="${fixOn ? '#6fcf97' : '#ff6f61'}" font-size="15" font-weight="700" font-family="ui-monospace,monospace">${midSum}/60</text>`;
-
-    // Baseline curve (dashed if Fix is on)
-    const baseD = basePts.map((p, i) => `${i ? 'L' : 'M'}${(docL + p.depth * docW).toFixed(1)},${yOf(p.correct).toFixed(1)}`).join(' ');
-    s += `<path d="${baseD}" fill="none" stroke="${fixOn ? 'rgba(161,161,170,0.45)' : '#f4f4f5'}" stroke-width="${fixOn ? 1.8 : 2.8}" ${fixOn ? 'stroke-dasharray="5 4"' : ''} stroke-linecap="round" stroke-linejoin="round" />`;
-
-    if (fixOn) {
-      const fixD = fixPts.map((p, i) => `${i ? 'L' : 'M'}${(docL + p.depth * docW).toFixed(1)},${yOf(p.correct).toFixed(1)}`).join(' ');
-      s += `<path d="${fixD}" fill="none" stroke="#6fcf97" stroke-width="6" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round" />`;
-      s += `<path d="${fixD}" fill="none" stroke="#6fcf97" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
-    }
-
-    for (const p of activePts) {
-      const x = docL + p.depth * docW;
-      const y = yOf(p.correct);
-      const col = p.correct === 10 ? '#6fcf97' : '#ff6f61';
-      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#09090b" stroke="${col}" stroke-width="2.2" />`;
-    }
-
-    // Active crosshair aligned to your Key Fact depth
-    const near = nearestRecallPoint(activePts, depth);
-    const xPin = docL + depth * docW;
-    const yPin = yOf(near.correct);
-    const pinCol = near.correct === 10 ? '#6fcf97' : '#ff6f61';
-    s += `<line x1="${xPin.toFixed(1)}" y1="${topY}" x2="${xPin.toFixed(1)}" y2="${botY}" stroke="${pinCol}" stroke-width="2" stroke-dasharray="4 4" />`;
-    s += `<circle cx="${xPin.toFixed(1)}" cy="${yPin.toFixed(1)}" r="11" fill="${pinCol}" fill-opacity="0.22" />`;
-    s += `<circle cx="${xPin.toFixed(1)}" cy="${yPin.toFixed(1)}" r="5.5" fill="${pinCol}" stroke="#09090b" stroke-width="2" />`;
-
-    for (const p of [0, 20, 40, 50, 60, 80, 100]) {
-      const x = docL + (p / 100) * docW;
-      s += `<text x="${x.toFixed(1)}" y="${botY + 18}" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-family="ui-monospace,monospace">${p}%</text>`;
-    }
-
-    recallSvg.innerHTML = s;
-    return near;
+  function drawPillarMarks(barsA, A) {
+    const e = colProg(0);
+    const a = A * barsA * smooth(0.7, 1, e);
+    if (a <= 0.01) return;
+    const u = L.u;
+    const x = colLeft(0) + (L.colW - L.bw) / 2;
+    const top = L.pyBase - (barH(0) * e + (1 - e) * stackH(1));
+    ctx.save();
+    ctx.globalAlpha = a;
+    // Axis break: the real pillar is ~700× fair share, far off the top.
+    const yb = top + (L.phone ? 14 : 24 * u), bh = L.phone ? 5 : 9 * u, sl = L.phone ? 4 : 8 * u;
+    ctx.fillStyle = COL.bg;
+    ctx.beginPath();
+    ctx.moveTo(x - 4, yb + sl); ctx.lineTo(x + L.bw + 4, yb - sl);
+    ctx.lineTo(x + L.bw + 4, yb - sl + bh); ctx.lineTo(x - 4, yb + sl + bh);
+    ctx.closePath(); ctx.fill();
+    const g = ctx.createLinearGradient(0, top - 1, 0, top + (L.phone ? 10 : 18 * u));
+    g.addColorStop(0, 'rgba(9, 9, 11, 1)');
+    g.addColorStop(1, 'rgba(9, 9, 11, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - 2, top - 1, L.bw + 4, L.phone ? 11 : 19 * u);
+    // Label
+    ctx.font = font(600, L.fs(21, 11), MONO);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.muted;
+    ctx.fillText(`token 0 · ${(DATA.sink * 100).toFixed(1)}% · sink`, x + L.bw + (L.phone ? 7 : 16 * u), top + (L.phone ? 6 : 10 * u));
+    ctx.restore();
   }
 
-  // Render live attention heatmap over YOUR actual pasted text!
-  function renderHeatmap(fact) {
-    const lines = docInput.value.split('\n');
-    const run = attnData && (attnData.runs[fixOn ? 'lookalikes-both' : 'lookalikes-after'] || attnData.runs['lookalikes-after']);
-    const needlePts = run ? getNeedleMultiples(run) : [];
-    const total = Math.max(1, lines.length - 1);
+  function drawFact(now, eN, barsA, A) {
+    const dr = drop(fact.order, now);
+    const a = A * dr.alpha * (1 - smooth(0, 0.5, anim.needle));
+    if (a <= 0.003) return;
+    const u = L.u;
+    const eF = factBlend();
+    const cx = factX(eN);
+    const w = L.phone ? L.factW : lerp(L.bw, L.factW, eF), h = L.factH;
+    const bottom = factBottom + dr.off;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(cx, bottom - h / 2);
+    ctx.rotate(fact.rot0 * dr.rot);
+    if (eF > 0.5) {
+      ctx.shadowColor = 'rgba(255, 111, 97, 0.45)';
+      ctx.shadowBlur = L.phone ? 10 : 22 * u;
+    }
+    roundRect(-w / 2, -h / 2, w, h, L.phone ? 4 : 8 * u);
+    ctx.fillStyle = mix(FACT_TUB.fill, FACT_BAR.fill, eF);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = L.phone ? 1.2 : 2;
+    ctx.strokeStyle = mix(FACT_TUB.stroke, FACT_BAR.stroke, eF);
+    ctx.stroke();
+    ctx.fillStyle = mix(FACT_TUB.text, FACT_BAR.text, eF);
+    ctx.font = font(700, L.phone ? 10 : Math.round(h * 0.42), SANS);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('fact', 0, 1);
+    // Drag hint
+    if (canDrag() && anim.needle < 0.05 && !drag) {
+      const pulse = touched ? 0.35 : 0.45 + 0.35 * Math.sin(now / 260);
+      ctx.globalAlpha = a * pulse;
+      ctx.fillStyle = COL.red;
+      ctx.font = font(700, L.phone ? 16 : 34 * u, SANS);
+      const off = w / 2 + (L.phone ? 8 : 18 * u);
+      ctx.fillText('‹', -off, 0);
+      ctx.fillText('›', off, 0);
+    }
+    ctx.restore();
+  }
 
-    docHeatmap.innerHTML = '';
-    lines.forEach((line, idx) => {
-      if (!line.trim()) return;
-      const d = lines.length <= 1 ? 0.5 : idx / total;
-      const mult = needlePts.length ? interpArr(needlePts, d, 'mult') : (d < 0.15 || d > 0.85 ? 2.5 : 0.6);
-      const isFact = fact && (line.includes(fact) || line.toLowerCase().includes(fact.slice(0, 24).toLowerCase()));
-      const isEdge = d < 0.12 || d > 0.72 || fixOn;
+  function drawAxisLabels(wallP, lift, A) {
+    const u = L.u;
+    const y = L.pyBase - lift + (L.phone ? 24 : 44 * u);
+    ctx.save();
+    ctx.globalAlpha = A;
+    ctx.font = font(500, L.fs(24, 13), SANS);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COL.muted;
+    ctx.textAlign = 'left';
+    ctx.fillText('start', L.px0, y);
+    const sw = ctx.measureText('start').width;
+    ctx.textAlign = 'right';
+    ctx.fillText('end', L.px1, y);
+    const ew = ctx.measureText('end').width;
+    const arrowA = 1 - smooth(0, 0.6, wallP);
+    if (arrowA > 0) {
+      const gap = L.phone ? 10 : 20 * u;
+      const xa = L.px0 + sw + gap, xb = L.px1 - ew - gap, ah = L.phone ? 5 : 9 * u;
+      ctx.globalAlpha = A * arrowA * 0.4;
+      ctx.strokeStyle = COL.muted;
+      ctx.lineWidth = L.phone ? 1.2 : 2;
+      ctx.beginPath();
+      ctx.moveTo(xa, y); ctx.lineTo(xb, y);
+      ctx.moveTo(xb - ah, y - ah); ctx.lineTo(xb, y); ctx.lineTo(xb - ah, y + ah);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
-      const el = document.createElement('div');
-      el.className = `hm-line${isFact ? ' is-fact' : ''}`;
-      // Shade background & text opacity genuinely by U-shaped attention strength
-      if (isEdge) {
-        const alpha = Math.min(0.22, 0.06 + (mult / 4) * 0.14);
-        el.style.background = `rgba(111, 207, 151, ${alpha.toFixed(3)})`;
-        el.style.borderLeftColor = isFact ? '#ffd45c' : 'rgba(111, 207, 151, 0.75)';
-        el.style.color = '#f4f4f5';
-      } else {
-        el.style.background = 'rgba(255, 111, 97, 0.08)';
-        el.style.borderLeftColor = isFact ? '#ffd45c' : 'rgba(255, 111, 97, 0.35)';
-        el.style.color = 'rgba(244, 244, 245, 0.48)';
+  function drawNeedle(eN, lineA, yV, A) {
+    if (lineA <= 0.003) return;
+    const u = L.u;
+    const trailMax = Math.max(trailFloor, pinD);
+    ctx.save();
+    ctx.globalAlpha = A * lineA;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (trailMax > 0.002) {
+      ctx.strokeStyle = COL.amber;
+      ctx.lineWidth = L.phone ? 5 : 11 * u;
+      ctx.beginPath();
+      const N = Math.max(2, Math.ceil(trailMax * 220));
+      for (let i = 0; i <= N; i++) {
+        const d = (i / N) * trailMax;
+        const x = xD(d, eN), y = yV(curve(d));
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
-
-      el.textContent = line;
-      if (isFact) {
-        const badge = document.createElement('span');
-        badge.className = 'hm-badge';
-        badge.style.background = isEdge ? 'rgba(111, 207, 151, 0.25)' : 'rgba(255, 111, 97, 0.28)';
-        badge.style.color = isEdge ? '#6fcf97' : '#ff9c92';
-        badge.textContent = `${Math.round(d * 100)}% depth · ${mult.toFixed(2)}× attn`;
-        el.appendChild(badge);
-      }
-      docHeatmap.appendChild(el);
+      ctx.stroke();
+    }
+    // Measured points
+    ctx.lineWidth = L.phone ? 2 : 3.5 * u;
+    ctx.strokeStyle = COL.amber;
+    ctx.fillStyle = COL.bg;
+    DATA.depths.forEach((d, i) => {
+      if (d > trailMax + 1e-6) return;
+      ctx.beginPath();
+      ctx.arc(xD(d, eN), yV(DATA.needle[i]), L.phone ? 3.5 : 7 * u, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
     });
+    // Pin
+    const px = xD(pinD, eN), py = yV(curve(pinD));
+    ctx.strokeStyle = 'rgba(255, 111, 97, 0.35)';
+    ctx.lineWidth = L.phone ? 1.2 : 2;
+    ctx.setLineDash(L.phone ? [3, 4] : [6 * u, 7 * u]);
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, L.pyBase); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(px, py, L.phone ? 8 : 15 * u, 0, Math.PI * 2);
+    ctx.fillStyle = COL.red;
+    ctx.fill();
+    ctx.lineWidth = L.phone ? 3 : 5 * u;
+    ctx.strokeStyle = COL.bg;
+    ctx.stroke();
+    ctx.font = font(400, L.phone ? 28 : 54 * u, SANS);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('📌', px + (L.phone ? 6 : 12 * u), py - (L.phone ? 10 : 20 * u));
+    ctx.restore();
   }
 
-  function render() {
-    const { depth, found, words } = getFactDepth();
-    const pct = Math.round(depth * 100);
-    const inMiddle = depth >= 0.1 && depth <= 0.65;
-    const zone = (inMiddle && !fixOn) ? 'mid' : 'edge';
-
-    shell.dataset.zone = zone;
-    posLabel.textContent = !found
-      ? 'Tracked rule not found in text (showing 50%)'
-      : fixOn
-        ? `Key fact at ${pct}% · Query-first fix recovers middle`
-        : inMiddle
-          ? `Key fact at ${pct}% · Lost in the middle trough`
-          : `Key fact at ${pct}% · High-attention ${depth < 0.5 ? 'start' : 'end'}`;
-
-    edStats.textContent = `${words} words · ${docInput.value.split('\n').filter(Boolean).length} lines`;
-    btnFix.setAttribute('aria-pressed', String(fixOn));
-
-    modeSeg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === viewMode)));
-    docInput.hidden = viewMode !== 'edit';
-    docHeatmap.hidden = viewMode !== 'heatmap';
-
-    const curMult = drawAttentionPlot(depth);
-    const near = drawRecallPlot(depth);
-
-    kpiDepth.textContent = `${pct}%`;
-    kpiAttn.textContent = curMult ? `${curMult.toFixed(2)}×` : '—';
-    kpiRecall.textContent = near ? `${near.correct}/${near.n}` : '—';
-
-    if (near) {
-      if (near.misses && near.misses.length) {
-        const m = near.misses[0];
-        evText.innerHTML = `<b>Measured at ${Math.round(near.depth * 100)}% depth (${near.correct}/${near.n}):</b> Qwen2.5-3B answered <span class="miss">“${m.said}”</span> instead of <span class="truth">“${m.answer}”</span> (${m.kind} confusion).`;
-      } else {
-        evText.innerHTML = `<b>Measured at ${Math.round(near.depth * 100)}% depth (${near.correct}/${near.n}):</b> All 10 books recalled accurately${fixOn ? ' with question placed before &amp; after' : ' near the high-attention edge'}.`;
-      }
-    }
-
-    if (viewMode === 'heatmap') renderHeatmap(factInput.value.trim());
-  }
-
-  // Click/drag on either SVG moves the tracked rule directly inside the document!
-  function bindSvgDrag(svgEl, docL, docR) {
-    let drag = false;
-    const move = e => {
-      const rect = svgEl.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 920;
-      const d = Math.max(0, Math.min(1, (x - docL) / (docR - docL)));
-      moveFactTo(d);
+  // ---------- ask twice ----------
+  function buildAsk() {
+    const mid = nearestDepth(0.5);
+    const fillDoc = (el, row) => {
+      el.textContent = '';
+      row.forEach((c, i) => {
+        const dot = document.createElement('i');
+        if (c < DATA.n) dot.className = 'miss';
+        dot.title = `${Math.round(DATA.depths[i] * 100)}%: ${c}/${DATA.n}`;
+        el.appendChild(dot);
+      });
+      const pin = document.createElement('span');
+      pin.className = 'pin';
+      pin.textContent = '📌';
+      el.appendChild(pin);
     };
-    svgEl.addEventListener('pointerdown', e => { drag = true; svgEl.setPointerCapture(e.pointerId); move(e); });
-    svgEl.addEventListener('pointermove', e => { if (drag) move(e); });
-    svgEl.addEventListener('pointerup', () => { drag = false; });
+    fillDoc($('doc-once'), DATA.once);
+    fillDoc($('doc-twice'), DATA.twice);
+    $('score-once').textContent = `${DATA.once[mid]}/${DATA.n}`;
+    $('score-twice').textContent = `${DATA.twice[mid]}/${DATA.n}`;
+    $('ask-note').textContent = `fact at ${Math.round(DATA.depths[mid] * 100)}% · in my test`;
   }
-  bindSvgDrag(attnSvg, 176, 894);
-  bindSvgDrag(recallSvg, 176, 894);
 
-  btnFix.addEventListener('click', () => { fixOn = !fixOn; render(); });
-  modeSeg.addEventListener('click', e => {
-    const b = e.target.closest('button[data-mode]');
-    if (!b) return;
-    viewMode = b.dataset.mode;
-    render();
-    if (viewMode === 'edit') docInput.focus();
+  // ---------- input ----------
+  function pointerGoal(x) {
+    return depthAtX(x, easeInOut(anim.needle));
+  }
+  canvas.addEventListener('pointerdown', e => {
+    if (!canDrag()) return;
+    const u = L.u;
+    if (e.clientY < L.pyTop - 140 * u || e.clientY > L.pyBase + 80 * u) return;
+    e.preventDefault();
+    touched = true;
+    const mode = anim.needle > 0.5 ? 'pin' : 'fact';
+    const goal = pointerGoal(e.clientX);
+    drag = { mode, id: e.pointerId, goal, t: e.timeStamp, v: 0 };
+    if (mode === 'fact') { factTw = null; factVel = 0; } else { pinTw = null; }
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    document.body.classList.add('dragging');
   });
-  placeBtns.addEventListener('click', e => {
-    const b = e.target.closest('button[data-pos]');
-    if (!b) return;
-    moveFactTo(b.dataset.pos === 'start' ? 0 : b.dataset.pos === 'end' ? 1 : 0.5);
+  canvas.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const goal = pointerGoal(e.clientX);
+    const dt = Math.max(8, e.timeStamp - drag.t) / 1000;
+    drag.v = 0.65 * ((goal - drag.goal) / dt) + 0.35 * drag.v;
+    drag.goal = goal;
+    drag.t = e.timeStamp;
   });
-  presetBar.addEventListener('click', e => {
-    const b = e.target.closest('button[data-preset]');
-    if (!b) return;
-    loadPreset(b.dataset.preset, 0.5);
-  });
-  btnPadTop.addEventListener('click', () => {
-    const snip = PAD_SNIPPETS[padCounter++ % PAD_SNIPPETS.length];
-    docInput.value = snip + '\n' + snip + '\n' + docInput.value;
-    render();
-  });
-  btnPadBot.addEventListener('click', () => {
-    const snip = PAD_SNIPPETS[padCounter++ % PAD_SNIPPETS.length];
-    docInput.value = docInput.value + '\n' + snip + '\n' + snip;
-    render();
-  });
-  docInput.addEventListener('input', render);
-  factInput.addEventListener('input', render);
+  const endDrag = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.mode === 'fact') {
+      const fresh = e.timeStamp - drag.t < 90;
+      factVel = fresh ? clamp(drag.v, -3.5, 3.5) : 0;
+      factD = drag.goal;
+    } else {
+      const goal = DATA.depths[nearestDepth(drag.goal)];
+      pinTw = tween(pinD, goal, 0.28, easeOutCubic);
+      trailFloor = Math.max(trailFloor, drag.goal);
+    }
+    drag = null;
+    document.body.classList.remove('dragging');
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
 
   window.addEventListener('keydown', e => {
-    if (document.activeElement === docInput || document.activeElement === factInput) {
-      if (e.key === 'Escape') document.activeElement.blur();
-      return;
-    }
-    if (e.key === 'q' || e.key === 'Q') { fixOn = !fixOn; render(); }
-    else if (e.key === '1') moveFactTo(0);
-    else if (e.key === '2') moveFactTo(0.5);
-    else if (e.key === '3') moveFactTo(1);
-    else if (e.key === 'Escape' && window.self !== window.top) {
-      window.parent.postMessage({ type: 'deck-nav', dir: 'next' }, '*');
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    let handled = true;
+    if (k === 'ArrowRight' || k === ' ' || k === 'Spacebar' || k === 'PageDown' || k === 'ArrowDown') next();
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') prev();
+    else if (k === 'Home') replay();
+    else if (k === 'End') goTo(LAST);
+    else if (k === 'r' || k === 'R') replay();
+    else if (k === 'Escape') { if (EMBEDDED) navParent('next'); else handled = false; }
+    else handled = false;
+    if (handled) {
+      e.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     }
   });
 
-  Promise.all([
-    fetch('data/attention.json').then(r => r.json()),
-    fetch('data/recall.json').then(r => r.json())
-  ]).then(([a, r]) => {
-    attnData = a;
-    recallData = r;
-    loadPreset('agents', 0.5);
-  }).catch(() => loadPreset('agents', 0.5));
+  STEPS.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Beat ${i + 1} of ${STEPS.length}`);
+    b.addEventListener('click', () => { goTo(i); b.blur(); });
+    dotsEl.appendChild(b);
+  });
+  $('btn-next').addEventListener('click', e => { next(); e.currentTarget.blur(); });
+  $('btn-prev').addEventListener('click', e => { prev(); e.currentTarget.blur(); });
+
+  // ---------- run ----------
+  let lastTs = 0;
+  function frame(ts) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
+    lastTs = ts;
+    update(dt, performance.now());
+    draw(performance.now());
+    requestAnimationFrame(frame);
+  }
+
+  layout();
+  buildBlocks();
+  buildAsk();
+  syncDots();
+  window.addEventListener('resize', layout);
+  pourStart = performance.now();
+  requestAnimationFrame(frame);
+  loadData();
+
+  // For scripted checks: window.__ushape.go(n)
+  window.__ushape = { go: goTo, replay, get step() { return step; }, get fact() { return factD; }, get pin() { return pinD; } };
 })();
