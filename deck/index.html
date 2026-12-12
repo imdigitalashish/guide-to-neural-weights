@@ -51,6 +51,21 @@
 .reveal .tw-line { position: absolute; margin: 0; font-size: 78px; font-weight: 700; line-height: 1.12; }
 .reveal .tw-label { position: absolute; margin: 0; font-size: 72px; font-weight: 700; line-height: 1; text-align: center; }
 
+/* Animated introduction: photo pinned left, one claim + proof per click on the right */
+.reveal .slides section.intro-seq { padding: 0; height: 1080px; }
+.reveal .intro-seq .abs-svg { z-index: 5; pointer-events: none; }
+.reveal .intro-photo { position: absolute; left: 60px; top: 60px; width: 580px; height: 960px; margin: 0; max-width: none; max-height: none; object-fit: cover; border-radius: 18px; }
+.reveal .intro-name { position: absolute; left: 60px; top: 900px; width: 580px; margin: 0; padding: 40px 0 26px; text-align: center; font-size: 76px; font-weight: 700; line-height: 1; white-space: nowrap; border-radius: 0 0 18px 18px; background: linear-gradient(to bottom, rgba(10,10,10,0), rgba(10,10,10,0.88)); }
+.reveal .intro-line { position: absolute; left: 720px; top: 70px; width: 1140px; margin: 0; font-size: 84px; font-weight: 700; line-height: 1.04; }
+.reveal .intro-media { position: absolute; margin: 0; max-width: none; max-height: none; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.07); }
+.reveal .intro-clip { position: absolute; margin: 0; max-width: none; max-height: none; }
+.reveal .intro-rest { position: absolute; left: 720px; top: 70px; width: 1140px; margin: 0; padding: 0; list-style: none; }
+.reveal .intro-rest li { position: relative; padding-left: 34px; margin: 0 0 12px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; font-size: 30px; font-weight: 400; line-height: 1.3; }
+.reveal .intro-rest li::before { content: "–"; position: absolute; left: 0; color: #ffd45c; }
+.reveal .intro-qr2 { position: absolute; left: 1520px; top: 790px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.reveal .intro-qr2 img { width: 230px; height: 230px; margin: 0; border-radius: 12px; max-width: none; max-height: none; }
+.reveal .intro-qr2 span { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 20px; color: #a8a398; }
+
 /* Sketch slides */
 .reveal .slides section.abs { padding: 0; height: 1080px; }
 .reveal .abs-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
@@ -96,7 +111,7 @@
 .reveal .intro { display: grid; grid-template-columns: 620px 1fr; column-gap: 72px; align-items: center; height: 1000px; padding: 0 90px 0 70px; }
 .reveal .intro .photo { margin: 0; max-width: none; max-height: none; width: 620px; height: 960px; object-fit: cover; border-radius: 10px; }
 .reveal .intro-right { display: flex; flex-direction: column; gap: 28px; }
-.reveal .intro-name { font-size: 92px; margin: 0; line-height: 1; }
+.reveal .intro .intro-name { font-size: 92px; margin: 0; line-height: 1; }
 .reveal .intro .points { display: block; margin: 0; padding: 0; list-style: none; }
 .reveal .intro .points li { position: relative; padding-left: 36px; margin: 0 0 18px; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; font-size: 34px; font-weight: 400; line-height: 1.3; text-wrap: pretty; }
 .reveal .intro .points li::before { content: "–"; position: absolute; left: 0; color: #ffd45c; }
@@ -204,29 +219,57 @@
       <aside class="notes">1:30–2:30 (60s) · Plant the thesis right up front before the bio. Domain knowledge decides the words you put in — and we'll prove WHY mechanically in the next 18 minutes.</aside>
     </section>
 
-    <!-- 4 · Fast Intro + QR (2:30–3:20) -->
-    <section class="intro-slide">
-      <div class="intro">
-        <img class="photo" src="assets/ashish.jpg" alt="Ashish Kumar Verma">
-        <div class="intro-right">
-          <h2 class="intro-name">Ashish Kumar Verma</h2>
-          <ul class="points">
-            <li>Panelist with the Prime Minister of India</li>
-            <li>Researcher at Microsoft</li>
-            <li>Created technologies competing on par with Claude</li>
-            <li>Created harnesses #1 in the world right now</li>
-            <li>Youngest Google Developer Expert Globally</li>
-          </ul>
-          <div class="intro-qr">
-            <img src="assets/qr-systemsofashish.svg" alt="QR code for systemsofashish.com">
-            <div>
-              <p class="qr-text">Scan &amp; follow</p>
-              <p class="qr-sub">systemsofashish.com</p>
-            </div>
-          </div>
-        </div>
+    <!-- 4 · Introduction: one claim + proof per click (2:30–3:30) -->
+    <section class="abs intro-seq" data-intro>
+      <img class="intro-photo" src="assets/ashish.jpg" alt="Ashish Kumar Verma">
+      <p class="intro-name">Ashish Kumar Verma</p>
+
+      <p class="intro-line st0">Panelist with the Honourable <span class="hl">Prime Minister of India</span></p>
+      <img class="intro-media st0" src="assets/intro/pm-panel.jpg" alt="Ashish with Prime Minister Narendra Modi at Pariksha Pe Charcha" style="left:760px;top:300px;width:1040px">
+
+      <p class="intro-line st1">Dropped out of <span class="hl">IIT Delhi</span></p>
+      <img class="intro-media st1" src="assets/intro/iit-delhi.jpg" alt="Ashish in front of IIT Delhi" style="left:730px;top:300px;width:1100px">
+
+      <p class="intro-line st2">Joined <span class="hl">Microsoft</span> as one of their youngest researchers</p>
+      <img class="intro-clip st2" src="assets/intro/news-toi.png" alt="Times of India: Meet Ashish Kumar Verma, IIT Delhi dropout who joined Microsoft at just 19" style="left:700px;top:260px;width:760px;transform:rotate(-2.5deg)">
+      <img class="intro-clip st2" src="assets/intro/news-et.png" alt="The Economic Times: He got into IIT Delhi, then walked away from it for Microsoft" style="left:1090px;top:480px;width:760px;transform:rotate(2deg)">
+      <img class="intro-clip st2" src="assets/intro/news-it.png" alt="India Today: IIT Delhi dropout reveals why he chose Microsoft over a prestigious degree" style="left:740px;top:700px;width:720px;transform:rotate(-1deg)">
+
+      <p class="intro-line st3" style="font-size:72px">Worked on <span class="hl">MAI Code 2.2</span> — a frontier model competing with Claude &amp; ChatGPT</p>
+      <img class="intro-media st3" src="assets/intro/arena-mai-code.png" alt="Arena Code WebDev leaderboard: MAI-Code-2.1 listed as Daily Driver next to Claude Opus 5.5" style="left:710px;top:330px;width:1140px">
+
+      <p class="intro-line st4">Created the world's <span class="hl">#1 harness</span></p>
+      <img class="intro-media st4" src="assets/intro/terminal-bench.png" alt="Terminal-Bench 4.1 leaderboard: rank 1 Copilot Fusion, GitHub Copilot, 71.2%" style="left:710px;top:300px;width:1140px">
+
+      <ul class="intro-rest st5">
+        <li>Cracked IIT Delhi, enrolled in Engineering Physics</li>
+        <li>dropped out of IIT Delhi</li>
+        <li>Japan Sakura Science Alumni</li>
+        <li>Published in Springer Nature Worlds most reputed journal — youngest researcher officially</li>
+        <li>Guinness World Record — World's Largest AI Hackathon (Mentor &amp; Judge)</li>
+        <li>Youngest Google Developer Expert Globally</li>
+        <li>India Skills 2021, 2023, 2024, Silver and Medallion of Excellence.</li>
+        <li>Panelist with the Prime Minister of India on the PM's YouTube channel</li>
+        <li>Featured in Japan's Bukyo Newspaper as an India–Japan AI Innovation bridge</li>
+        <li>Speaker at Google, Microsoft, IIT Delhi &amp; IIT Madras, and 40+ talks at various platforms — mentored 30K+ students</li>
+        <li>Corrected a fuel calculation in Project Hail Mary. acknowledged by author Andy Weir ( International Author )</li>
+      </ul>
+      <div class="intro-qr2 st5">
+        <img src="assets/qr-systemsofashish.svg" alt="QR code for systemsofashish.com">
+        <span>systemsofashish.com</span>
       </div>
-      <aside class="notes">2:30–3:20 (50s) · Keep this punchy — 45 seconds max. Point at the QR for systemsofashish.com, then jump straight into Part 1.</aside>
+
+      <svg class="abs-svg" viewBox="0 0 1920 1080" aria-hidden="true">
+        <g class="st3" data-g="hl-mai"></g>
+        <g class="st4" data-g="hl-tb"></g>
+      </svg>
+
+      <span class="fragment step"></span>
+      <span class="fragment step"></span>
+      <span class="fragment step"></span>
+      <span class="fragment step"></span>
+      <span class="fragment step"></span>
+      <aside class="notes">2:30–3:30 (60s) · One claim per click; each one replaces the last. 1) "I'm a panelist with the Honourable Prime Minister of India." → 2) "I dropped out of IIT Delhi." → 3) "…then joined Microsoft as one of their youngest researchers" (Times of India, Economic Times, India Today). → 4) "I worked on MAI Code — a frontier model competing with Claude and ChatGPT." Note: Arena's public Code/WebDev board shows MAI-Code-2.1 (1,727, "Daily Driver: near-frontier performance at 1/10th the price"). → 5) "And we created the world's number one harness" (Terminal-Bench 4.1: Copilot Fusion #1, 71.2%). → 6) "Here's the rest of my things" + scan the QR.</aside>
     </section>
 
     <!-- 5 · Quick Check: Tokens & Context Length (3:20–3:45) -->
@@ -714,6 +757,28 @@ Reveal.initialize({
   });
   Reveal.on('ready', syncEmbeds);
   Reveal.on('slidechanged', syncEmbeds);
+})();
+
+// Introduction: one claim + proof per click; each step replaces the previous one.
+(() => {
+  const slide = document.querySelector('[data-intro]');
+  if (!slide) return;
+  const k = Kit.sketch(slide);
+  k.layer('hl-mai').appendChild(k.rc.ellipse(1252, 442, 370, 170, Kit.O(2101, { stroke: Kit.YEL, strokeWidth: 5 })));
+  k.layer('hl-tb').appendChild(k.rc.rectangle(702, 549, 1156, 48, Kit.O(2102, { stroke: Kit.YEL, strokeWidth: 5 })));
+  const groups = [0, 1, 2, 3, 4, 5].map(i => [...slide.querySelectorAll('.st' + i)]);
+  gsap.set(groups.flat(), { autoAlpha: 0 });
+  const show = stagger => ({ autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out', stagger });
+  const tl = gsap.timeline({ paused: true })
+    .addLabel('enter')
+    .fromTo(groups[0], { autoAlpha: 0, y: 30 }, show(0.15))
+    .addLabel('s0');
+  for (let i = 1; i < groups.length; i++) {
+    tl.to(groups[i - 1], { autoAlpha: 0, y: -20, duration: 0.3 })
+      .fromTo(groups[i], { autoAlpha: 0, y: 30 }, show(i === 2 ? 0.3 : i === 5 ? 0.06 : 0.15))
+      .addLabel('s' + i);
+  }
+  Kit.steps(slide, tl);
 })();
 
 // Slide 5: Hand-drawn Yes/No flowchart
