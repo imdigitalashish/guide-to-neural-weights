@@ -427,10 +427,10 @@
       <aside class="notes">9:30–10:15 (45s) · Start and end get attention; middle fades. Next slide: measured Qwen2.5 recall + attention sink.</aside>
     </section>
 
-    <!-- 13 · EMBEDDED DEMO 4: U-Shaped Attention — Live Text & Attention Profile (10:15–11:05) -->
-    <section class="embed-slide" data-embed="../u-shape/" data-label="Live · U-Shaped Attention">
+    <!-- 13 · EMBEDDED DEMO 4: U-Shaped Attention — Tub → Tip → Needle → Ask twice (10:15–11:05) -->
+    <section class="embed-slide" data-embed="../u-shape/" data-focus data-label="Live · U-Shaped Attention">
       <div class="embed-bar">
-        <span class="embed-tag">4/8 · U-Shaped Attention — Live Text &amp; Attention Profile</span>
+        <span class="embed-tag">4/8 · U-Shaped Attention — Tub → Tip → Needle</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../u-shape/" target="_blank" rel="noopener">Open ↗</a>
@@ -439,8 +439,8 @@
         <p class="st-title">U-Shaped Attention</p>
         <p class="st-sub">Loading ../u-shape/ …</p>
       </div>
-      <iframe class="embed-frame" title="U-Shaped Attention — Live Text and Attention Profile" loading="lazy"></iframe>
-      <aside class="notes">10:15–11:05 (50s) · Paste or edit text on the right and watch your tracked critical rule shift on the measured U-shaped attention &amp; recall curves on the left. Click Start (0%) → Middle (50% — drops to 0.51× attention &amp; 8/10 recall, showing real look-alike misses like "pickled fennel") → End (100%). Point to the isolated Token 0 (&lt;|im_start|&gt;, 35.7%) attention sink on the far left, then toggle "Ask Question Before + After (Fix)" (Q) to lift middle recall to 60/60.</aside>
+      <iframe class="embed-frame" title="U-Shaped Attention — Tub, Tip, Needle, Ask twice" loading="lazy"></iframe>
+      <aside class="notes">10:15–11:05 (50s) · The clicker drives the demo (7 beats, → each). 1) Tub: words pour in, the red fact lands in the middle. 2) Tip: the tub folds into measured attention per slice — start 1.6×, middle ~0.1×, end 8.2×; token 0 is the sink (35.7%). 3) Flick: the fact slides to the end and rides up. 4) Needle at 0%: 2.22×. 5) At 50%: 0.51× — less than its fair share. 6) At 100%: 3.79×; the line is the 11 measured points, no fitted curve. 7) Ask twice: middle recall 8/10 → 10/10 (fact at 50%, in my test). → on the last beat returns to the deck.</aside>
     </section>
 
     <!-- 14 · The Bridge: 50-60% Prompting vs 40% Model Engineering (10:55–11:55) -->
@@ -719,6 +719,10 @@ Reveal.initialize({
     iframe.dataset.loaded = '1';
     iframe.addEventListener('load', () => {
       if (iframe.dataset.loaded === '1' && status) status.classList.add('hidden');
+      // Demos that hand ←/→ back via deck-nav take keyboard focus so the clicker drives them at once.
+      if (iframe.dataset.loaded === '1' && 'focus' in sec.dataset && Reveal.getCurrentSlide() === sec) {
+        try { iframe.contentWindow.focus(); } catch (_) {}
+      }
     }, { once: true });
     iframe.src = url;
   };
