@@ -52,6 +52,15 @@
 .reveal .tw-line { position: absolute; margin: 0; font-size: 78px; font-weight: 700; line-height: 1.12; }
 .reveal .tw-label { position: absolute; margin: 0; font-size: 72px; font-weight: 700; line-height: 1; text-align: center; }
 
+/* Brain Lab recording */
+.reveal .slides section.brain-recording { height: 1080px; padding: 10px 90px 0; }
+.reveal .brain-recording header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.reveal .brain-recording h2 { margin: 0; font-size: 64px; line-height: 1; }
+.reveal .brain-recording .launch-link { font-size: 36px; font-weight: 600; line-height: 1.15; }
+.reveal .brain-recording button { margin: 0 32px 0 auto; padding: 2px 18px; border: 0; border-radius: 6px; background: #ffd45c; color: #0a0a0a; font: 700 36px/1.15 var(--r-main-font); cursor: pointer; }
+.reveal .brain-recording video { display: block; width: 100%; height: auto; max-width: none; max-height: none; object-fit: contain; }
+.reveal .brain-recording .question { margin: 6px 0 0; font-size: 44px; line-height: 1.05; }
+
 /* Animated introduction: photo pinned left, one claim + proof per click on the right */
 .reveal .slides section.intro-seq { padding: 0; height: 1080px; }
 .reveal .intro-seq .abs-svg { z-index: 5; pointer-events: none; }
@@ -225,9 +234,15 @@
     </section>
 
     <!-- 4c-0 · The question that opens the demo -->
-    <section>
-      <h2 class="statement">What does an AI's brain actually look like?</h2>
-      <p class="question fragment" style="margin-top:56px">And what happens if we <span class="hl">change it</span>?</p>
+    <section class="brain-recording">
+      <header>
+        <h2>What does an AI's brain actually look like?</h2>
+        <button type="button" aria-controls="brain-recording-player" hidden>Play recording</button>
+        <a class="launch-link" href="assets/brain-lab-recording.mp4" target="_blank" rel="noopener">Open video ↗</a>
+      </header>
+      <video id="brain-recording-player" width="1798" height="972" src="assets/brain-lab-recording.mp4"
+        poster="assets/brain-lab-poster.jpg" muted playsinline controls preload="none" aria-label="Brain Lab screen recording"></video>
+      <p class="question fragment">And what happens if we <span class="hl">change it</span>?</p>
       <aside class="notes">(20s) · Don't answer "why Doraemon vs Jarvis" yet — leave that loop open. "To answer that, we need to ask a question almost nobody asks…" Read the line. Pause. Click: "And what happens if we change it?" Then straight into the live brain.</aside>
     </section>
 
@@ -679,6 +694,23 @@
 <script src="vendor/rough/rough.js"></script>
 <script src="kit.js"></script>
 <script>
+// Reveal's data-autoplay waits for loadeddata, which preload="none" defers until play().
+(() => {
+  const slide = document.querySelector('.brain-recording');
+  const video = slide.querySelector('video');
+  const button = slide.querySelector('button');
+  const play = () => video.play().catch(error => {
+    if (error.name === 'NotAllowedError') button.hidden = false;
+    else if (error.name !== 'AbortError') console.error('Cannot play the Brain Lab recording:', error);
+  });
+  slide.addEventListener('visible', play);
+  button.addEventListener('click', play);
+  video.addEventListener('playing', () => { button.hidden = true; });
+  Reveal.on('slidechanged', ({ previousSlide }) => {
+    if (previousSlide === slide) video.load();
+  });
+})();
+
 Reveal.initialize({
   width: 1920, height: 1080, margin: 0.04,
   scrollActivationWidth: null,
