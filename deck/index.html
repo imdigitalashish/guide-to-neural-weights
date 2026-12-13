@@ -211,7 +211,7 @@
     <section>
       <h2 class="statement">And some of us…</h2>
       <p class="question fragment">can't even build <span class="bad">one working game</span> out of our own mind.</p>
-      <aside class="notes">1:20–1:30 (10s) · Land the contrast, pause for the laugh, then straight into "The short answer."</aside>
+      <aside class="notes">1:20–1:30 (10s) · Land the contrast, pause for the laugh, then Doraemon vs Jarvis.</aside>
     </section>
 
     <!-- 4b · Hook D: Doraemon vs Jarvis (1:30–1:40) -->
@@ -220,16 +220,30 @@
       <img src="assets/hook/doraemon.webp" alt="Doraemon" style="position:absolute;left:500px;top:620px;height:700px;width:auto;margin:0;max-width:none;max-height:none;transform:translate(-50%,-50%)">
       <p class="t" style="left:1420px;top:150px;font-size:84px">and some people have <span class="hl">Jarvis</span></p>
       <img src="assets/hook/jarvis.webp" alt="J.A.R.V.I.S. holographic interface from Iron Man" style="position:absolute;left:1420px;top:620px;height:720px;width:auto;margin:0;max-width:none;max-height:none;transform:translate(-50%,-50%);-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 52%,transparent 72%);mask-image:radial-gradient(circle at 50% 50%,#000 52%,transparent 72%)">
-      <aside class="notes">1:30–1:40 (10s) · Same AI — some of us get Doraemon (gadgets that go wrong), some people get Jarvis. Pause for the laugh, then: the difference is the human using it → "The short answer."</aside>
+      <aside class="notes">1:30–1:40 (10s) · Same AI — some of us get Doraemon (gadgets that go wrong), some people get Jarvis. Pause for the laugh. Ask "Why?" — and DON'T answer yet. Next: the brain question.</aside>
     </section>
 
-    <!-- 3 · Mechanism & Short Answer (1:30–2:30) -->
+    <!-- 4c-0 · The question that opens the demo -->
     <section>
-      <h2 class="statement">The short answer.</h2>
-      <p class="question fragment">First: understand <span class="hl">what goes in</span>, <span class="hl">what goes out</span>, and how models decide from your prompts.</p>
-      <p class="question fragment" style="margin-top:46px">Every great wonder outside is driven by a <span class="good">human brain + domain knowledge</span>.</p>
-      <p class="question fragment" style="margin-top:46px;color:#ffd45c">If you don't know your domain well enough, you can't talk to AI to build those things.</p>
-      <aside class="notes">1:30–2:30 (60s) · Plant the thesis right up front before the bio. Domain knowledge decides the words you put in — and we'll prove WHY mechanically in the next 18 minutes.</aside>
+      <h2 class="statement">What does an AI's brain actually look like?</h2>
+      <p class="question fragment" style="margin-top:56px">And what happens if we <span class="hl">change it</span>?</p>
+      <aside class="notes">(20s) · Don't answer "why Doraemon vs Jarvis" yet — leave that loop open. "To answer that, we need to ask a question almost nobody asks…" Read the line. Pause. Click: "And what happens if we change it?" Then straight into the live brain.</aside>
+    </section>
+
+    <!-- 4c · EMBEDDED DEMO 1: Brain Lab — what an AI brain looks like, edited live (3:30–5:00) -->
+    <section class="embed-slide" data-embed="../brain-lab/" data-label="Live · Brain Lab">
+      <div class="embed-bar">
+        <span class="embed-tag">1/7 · Brain Lab — inside an AI's brain</span>
+        <button type="button" data-nav="prev">← Prev</button>
+        <button type="button" data-nav="next">Next →</button>
+        <a href="../brain-lab/" target="_blank" rel="noopener">Open ↗</a>
+      </div>
+      <div class="embed-status">
+        <p class="st-title">Brain Lab</p>
+        <p class="st-sub">Loading ../brain-lab/ …</p>
+      </div>
+      <iframe class="embed-frame" title="Brain Lab: a 3D brain sculpted from real Qwen3.5-0.8B weights, with a live chat" loading="lazy"></iframe>
+      <aside class="notes">(90s) · Before the talk: ./brain-lab/start.sh (ready in 20–40 s; quit CapCut etc.). 1) "This is a real AI, running on this laptop right now. No internet. This brain is made of 752 million numbers — that's all an AI is." 2) Ask the ROOM first: "Capital of France?" → they shout Paris. Type it → Paris. "Good, it agrees with you." 3) "Now let's do brain surgery." Click L14 → the block rises. "One million numbers, out of 752 million. Multiply by minus three." Apply. 4) "Same question. I haven't changed the prompt. I haven't retrained it." Ask the room what it will say → ask → Marseille. PAUSE for the reaction. 5) "0.1% of its brain — and it now believes the capital of France is Marseille." Reset → Paris: "And back." 6) Bridge: "If changing a few numbers can change what an AI believes, imagine what the words you type into it can do. That's today." Without the server it shows "offline · recorded".</aside>
     </section>
 
     <!-- 4 · Introduction: one claim + proof per click (2:30–3:30) -->
@@ -286,23 +300,16 @@
       <span class="fragment step"></span>
       <span class="fragment step"></span>
       <span class="fragment step"></span>
-      <aside class="notes">2:30–3:30 (60s) · One claim per click; each one replaces the last. 1) "I'm a panelist with the Honourable Prime Minister of India." → 2) "I dropped out of IIT Delhi." → 3) "…then joined Microsoft as one of their youngest researchers" (Times of India, Economic Times, India Today). → 4) "I met Super 30 Anand Kumar Sir and did a podcast with him" (Beyond the Classroom, YouTube). → 5) "I worked on MAI Code 2.1 — a frontier model competing with Claude and ChatGPT." Arena's public Code/WebDev board shows MAI-Code-2.1 (1,727, "Daily Driver: near-frontier performance at 1/10th the price"). → 6) "And we created the world's number one harness" (Terminal-Bench 4.1: Copilot Fusion #1, 71.2%). → 7) "Here's the rest of my things" + scan the QR.</aside>
+      <aside class="notes">(60s) · Open with: "So who is this guy doing brain surgery on an AI, on stage?" Then one claim per click, each replacing the last: 1) Panelist with the Honourable Prime Minister of India → 2) Dropped out of IIT Delhi → 3) Joined Microsoft as one of their youngest researchers (Times of India, Economic Times, India Today) → 4) Met Super 30 Anand Kumar Sir and did a podcast with him → 5) Worked on MAI Code 2.1 (Arena: MAI-Code-2.1, 1,727, Daily Driver) → 6) Created the world's #1 harness (Terminal-Bench 4.1: Copilot Fusion #1, 71.2%) → 7) "Here's the rest" + QR. Keep it under a minute — the demo already earned the credibility.</aside>
     </section>
 
-    <!-- 4c · EMBEDDED DEMO 1: Brain Lab — what an AI brain looks like, edited live (3:30–5:00) -->
-    <section class="embed-slide" data-embed="../brain-lab/" data-label="Live · Brain Lab">
-      <div class="embed-bar">
-        <span class="embed-tag">1/7 · Brain Lab — inside an AI's brain</span>
-        <button type="button" data-nav="prev">← Prev</button>
-        <button type="button" data-nav="next">Next →</button>
-        <a href="../brain-lab/" target="_blank" rel="noopener">Open ↗</a>
-      </div>
-      <div class="embed-status">
-        <p class="st-title">Brain Lab</p>
-        <p class="st-sub">Loading ../brain-lab/ …</p>
-      </div>
-      <iframe class="embed-frame" title="Brain Lab: a 3D brain sculpted from real Qwen3.5-0.8B weights, with a live chat" loading="lazy"></iframe>
-      <aside class="notes">"To understand all of this, we first have to understand how the brain works." Before the talk run ./brain-lab/start.sh (ready in 20–40 s; quit CapCut etc.). Ask: What is the capital of France? → Paris. Click layer 14 → the block rises. Apply ×−3 (1,024,000 weights) → ask again → Marseille. Reset → Paris. Without the server it shows "offline · recorded".</aside>
+    <!-- 3 · Mechanism & Short Answer (1:30–2:30) -->
+    <section>
+      <h2 class="statement">The short answer.</h2>
+      <p class="question fragment">First: understand <span class="hl">what goes in</span>, <span class="hl">what goes out</span>, and how models decide from your prompts.</p>
+      <p class="question fragment" style="margin-top:46px">Every great wonder outside is driven by a <span class="good">human brain + domain knowledge</span>.</p>
+      <p class="question fragment" style="margin-top:46px;color:#ffd45c">If you don't know your domain well enough, you can't talk to AI to build those things.</p>
+      <aside class="notes">(45s) · Close the open loop: "So — why do some of us get Doraemon and some get Jarvis? The short answer…" Domain knowledge decides the words you put in — and the next 18 minutes prove WHY, mechanically, starting with tokens.</aside>
     </section>
 
     <!-- 5 · Quick Check: Tokens & Context Length (3:20–3:45) -->
