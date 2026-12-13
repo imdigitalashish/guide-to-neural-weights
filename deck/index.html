@@ -28,6 +28,7 @@
 .reveal h2.statement { font-size: 132px; margin: 0 0 40px; line-height: 1.05; }
 .reveal .question { font-size: 74px; font-weight: 600; line-height: 1.15; margin: 0; }
 .reveal .hl { color: #ffd45c; }
+.reveal a.launch-link { color: #ffd45c; text-decoration: none; border-bottom: 4px solid rgba(255,212,92,0.5); }
 .reveal .good { color: #6fcf97; }
 .reveal .bad { color: #ff6f61; }
 .reveal .muted { color: #a8a398; }
@@ -230,20 +231,11 @@
       <aside class="notes">(20s) · Don't answer "why Doraemon vs Jarvis" yet — leave that loop open. "To answer that, we need to ask a question almost nobody asks…" Read the line. Pause. Click: "And what happens if we change it?" Then straight into the live brain.</aside>
     </section>
 
-    <!-- 4c · EMBEDDED DEMO 1: Brain Lab — what an AI brain looks like, edited live (3:30–5:00) -->
-    <section class="embed-slide" data-embed="../brain-lab/" data-label="Live · Brain Lab">
-      <div class="embed-bar">
-        <span class="embed-tag">1/7 · Brain Lab — inside an AI's brain</span>
-        <button type="button" data-nav="prev">← Prev</button>
-        <button type="button" data-nav="next">Next →</button>
-        <a href="../brain-lab/" target="_blank" rel="noopener">Open ↗</a>
-      </div>
-      <div class="embed-status">
-        <p class="st-title">Brain Lab</p>
-        <p class="st-sub">Loading ../brain-lab/ …</p>
-      </div>
-      <iframe class="embed-frame" title="Brain Lab: a 3D brain sculpted from real Qwen3.5-0.8B weights, with a live chat" loading="lazy"></iframe>
-      <aside class="notes">(90s) · Before the talk: ./brain-lab/start.sh (ready in 20–40 s; quit CapCut etc.). 1) "This is a real AI, running on this laptop right now. No internet. This brain is made of 752 million numbers — that's all an AI is." 2) Ask the ROOM first: "Capital of France?" → they shout Paris. Type it → Paris. "Good, it agrees with you." 3) "Now let's do brain surgery." Click L14 → the block rises. "One million numbers, out of 752 million. Multiply by minus three." Apply. 4) "Same question. I haven't changed the prompt. I haven't retrained it." Ask the room what it will say → ask → Marseille. PAUSE for the reaction. 5) "0.1% of its brain — and it now believes the capital of France is Marseille." Reset → Paris: "And back." 6) Bridge: "If changing a few numbers can change what an AI believes, imagine what the words you type into it can do. That's today." Without the server it shows "offline · recorded".</aside>
+    <!-- 4c · LIVE DEMO 1: Brain Lab (runs in its own tab at 127.0.0.1:8790, not embedded) -->
+    <section>
+      <h2 class="statement">Live · <span class="hl">Brain Lab</span></h2>
+      <p class="question" style="margin-top:40px"><a class="launch-link" href="http://127.0.0.1:8790/" target="_blank" rel="noopener">Open Brain Lab ↗</a></p>
+      <aside class="notes">(90s) · Before the talk: ./brain-lab/start.sh (ready in 20–40 s; quit CapCut etc.). 1) "This is a real AI, running on this laptop right now. No internet. This brain is made of 752 million numbers — that's all an AI is." 2) Ask the ROOM first: "Capital of France?" → they shout Paris. Type it → Paris. "Good, it agrees with you." 3) "Now let's do brain surgery." Click L14 → the block rises. "One million numbers, out of 752 million. Multiply by minus three." Apply. 4) "Same question. I haven't changed the prompt. I haven't retrained it." Ask the room what it will say → ask → Marseille. PAUSE for the reaction. 5) "0.1% of its brain — and it now believes the capital of France is Marseille." Reset → Paris: "And back." 6) Bridge: "If changing a few numbers can change what an AI believes, imagine what the words you type into it can do. That's today." Runs in its own browser tab, not inside the deck: click "Open Brain Lab", do the demo, then switch back to this tab and press →.</aside>
     </section>
 
     <!-- 4 · Introduction: one claim + proof per click (2:30–3:30) -->
@@ -387,7 +379,7 @@
     <!-- 7 · EMBEDDED DEMO 1: Context Window Tub + Chat (4:30–6:00) -->
     <section class="embed-slide" data-embed="../chat-context/" data-label="Live · Context Window">
       <div class="embed-bar">
-        <span class="embed-tag">2/7 · Context Window</span>
+        <span class="embed-tag">1/6 · Context Window</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../chat-context/" target="_blank" rel="noopener">Open ↗</a>
@@ -423,7 +415,7 @@
     <!-- 9 · EMBEDDED DEMO 2: You Draw It — Bet on Einstein (6:20–7:40) -->
     <section class="embed-slide" data-embed="../dumb-zone/" data-label="Live · You Draw It: Bet on Einstein">
       <div class="embed-bar">
-        <span class="embed-tag">3/7 · You Draw It: Bet on Einstein</span>
+        <span class="embed-tag">2/6 · You Draw It: Bet on Einstein</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../dumb-zone/" target="_blank" rel="noopener">Open ↗</a>
@@ -466,7 +458,7 @@
     <!-- 11a · EMBEDDED DEMO 3: Zamana Embedding Atlas — 1.7M real product-image embeddings (8:40–9:10) -->
     <section class="embed-slide" data-embed="../embedding-atlas/" data-label="Live · Zamana Embedding Atlas">
       <div class="embed-bar">
-        <span class="embed-tag">4/7 · Zamana Embedding Atlas</span>
+        <span class="embed-tag">3/6 · Zamana Embedding Atlas</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../embedding-atlas/" target="_blank" rel="noopener">Open ↗</a>
@@ -482,7 +474,7 @@
     <!-- 11b · EMBEDDED DEMO 4: Clustering / Prompt-Footprint (9:10–10:00) -->
     <section class="embed-slide" data-embed="../clustering/" data-label="Live · Clustering Law Demo">
       <div class="embed-bar">
-        <span class="embed-tag">5/7 · Clustering Demo</span>
+        <span class="embed-tag">4/6 · Clustering Demo</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../clustering/" target="_blank" rel="noopener">Open ↗</a>
@@ -522,7 +514,7 @@
     <!-- 13 · EMBEDDED DEMO 4: U-Shaped Attention — Tub → Tip → Needle → Ask twice (10:15–11:05) -->
     <section class="embed-slide" data-embed="../u-shape/" data-focus data-label="Live · U-Shaped Attention">
       <div class="embed-bar">
-        <span class="embed-tag">6/7 · U-Shaped Attention — Tub → Tip → Needle</span>
+        <span class="embed-tag">5/6 · U-Shaped Attention — Tub → Tip → Needle</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../u-shape/" target="_blank" rel="noopener">Open ↗</a>
@@ -555,7 +547,7 @@
     <!-- 21 · EMBEDDED DEMO 8: Experiment Tree & Pareto Frontier Lab (18:45–19:30) -->
     <section class="embed-slide" data-embed="../pareto-lab/" data-label="Live · Experiment Tree & Pareto Lab">
       <div class="embed-bar">
-        <span class="embed-tag">7/7 · Experiment Tree &amp; Pareto</span>
+        <span class="embed-tag">6/6 · Experiment Tree &amp; Pareto</span>
         <button type="button" data-nav="prev">← Prev</button>
         <button type="button" data-nav="next">Next →</button>
         <a href="../pareto-lab/" target="_blank" rel="noopener">Open ↗</a>
