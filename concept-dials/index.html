@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+THESIS: A model's thought is a mix of concepts, and each one has a dial. Refuses plumbing: no layer maps,
+  no feature ids up front, no equations, one action (move a dial).
+OWN-WORLD: Same ground as Brain Lab / Zamana Embedding Atlas: #07090d, glass panels, 1px 12% borders,
+  system UI face. Amber = something you changed.
+STORY: Ask -> Gemma answers -> see the concepts it used -> drag one -> answer changes -> Reset.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Concept Dials · Gemma Scope 2, live</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%2307090d' stroke='%23ffb35c' stroke-width='3'/%3E%3Cpath d='M16 16 L23 9' stroke='%23ffb35c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main id="app" data-conn="connecting">
+    <section class="left">
+      <header class="brand">
+        <h1>Concept Dials</h1>
+        <p>Gemma 3 270M · <span id="ncon">16,384</span> concepts from Gemma Scope 2</p>
+        <span id="conn" class="conn" data-conn="connecting">connecting…</span>
+      </header>
+
+      <form id="ask" autocomplete="off">
+        <input id="q" type="text" placeholder="Ask Gemma anything…" aria-label="Question" maxlength="600">
+        <button id="go" type="submit">Ask</button>
+      </form>
+      <div id="chips" class="chips" aria-label="Examples"></div>
+
+      <article id="before" class="card before" data-state="empty">
+        <h2>Gemma's answer <span class="badge" hidden>recorded</span></h2>
+        <p class="answer" data-empty="Ask a question, or pick an example above."></p>
+        <footer class="meta"></footer>
+      </article>
+      <article id="after" class="card after" data-state="empty">
+        <h2>After you move the dials <span class="badge" hidden>recorded</span></h2>
+        <p class="answer" data-empty="Move a dial on the right →"></p>
+        <footer class="meta"></footer>
+      </article>
+      <p id="offline" class="offline" hidden>Model offline. Start it with <code>concept-dials/start.sh</code>, then this page goes live by itself.</p>
+    </section>
+
+    <aside class="panel">
+      <header>
+        <h2>Concepts Gemma is using</h2>
+        <button id="reset" class="reset" type="button" disabled>Reset</button>
+      </header>
+      <p class="scale"><b>0</b> off <span>·</span> <b>10</b> takes over</p>
+      <ol id="dials" class="dials" data-empty="Ask something to see the concepts behind the answer."></ol>
+      <div id="suggest" class="suggest" hidden>
+        <span>Try</span><span id="suggest-text"></span>
+        <button id="suggest-go" type="button">Do it</button>
+      </div>
+      <div class="add">
+        <input id="find" type="search" placeholder="+ Add a concept: Japan, pizza, cat…" aria-label="Add a concept" autocomplete="off">
+        <ul id="results" class="results" hidden></ul>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>
