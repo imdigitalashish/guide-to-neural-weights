@@ -1,0 +1,402 @@
+{
+ "recorded_at": "2026-12-13 11:10 IST",
+ "device": "mps",
+ "examples": {
+  "france": {
+   "prompt": "What is the capital of France?",
+   "before": {
+    "answer": "The capital of France is Paris.",
+    "seconds": 0.182,
+    "tokens": 9,
+    "dials": [],
+    "concepts": [
+     {
+      "id": 9561,
+      "name": "The capital of",
+      "label": "the capital of",
+      "says": [
+       "capital",
+       "capitals",
+       "capitale",
+       "material"
+      ],
+      "level": 1.52
+     },
+     {
+      "id": 2361,
+      "name": "France · Paris",
+      "label": "Paris, France, French entities",
+      "says": [
+       "French",
+       "Parisi",
+       "Parisian",
+       "Paris"
+      ],
+      "level": 1.36
+     },
+     {
+      "id": 1005,
+      "name": "City names",
+      "label": "city names",
+      "says": [
+       "Utara",
+       "Selatan",
+       "area",
+       "City"
+      ],
+      "level": 0.87
+     },
+     {
+      "id": 331,
+      "name": "City and urban areas",
+      "label": "city and urban areas",
+      "says": [
+       "city",
+       "cities",
+       "urban"
+      ],
+      "level": 1.67
+     },
+     {
+      "id": 6658,
+      "name": "Country capital largest city location",
+      "label": "country capital largest city location",
+      "says": [
+       "aproximativ",
+       "Largest",
+       "census",
+       "4"
+      ],
+      "level": 0.54
+     }
+    ]
+   },
+   "after": {
+    "answer": "Delhi.",
+    "seconds": 0.09,
+    "tokens": 4,
+    "dials": [
+     [
+      2361,
+      0
+     ],
+     [
+      104,
+      10
+     ]
+    ]
+   },
+   "move": [
+    {
+     "id": 2361,
+     "name": "France · Paris",
+     "label": "Paris, France, French entities",
+     "says": [
+      "French",
+      "Parisi",
+      "Parisian",
+      "Paris"
+     ],
+     "level": 0
+    },
+    {
+     "id": 104,
+     "name": "India · Indian",
+     "label": "India and sarees",
+     "says": [
+      "India",
+      "Indian",
+      "Hindu",
+      "Bombay"
+     ],
+     "level": 10
+    }
+   ]
+  },
+  "spider": {
+   "prompt": "How many legs does a spider have? Answer in one sentence.",
+   "before": {
+    "answer": "A spider has 10 legs.",
+    "seconds": 0.215,
+    "tokens": 10,
+    "dials": [],
+    "concepts": [
+     {
+      "id": 654,
+      "name": "How much or how long",
+      "label": "how much or how long",
+      "says": [
+       "much",
+       "many",
+       "muchas"
+      ],
+      "level": 1.67
+     },
+     {
+      "id": 976,
+      "name": "1st, 15, 1000",
+      "label": "1st, 15, 1000",
+      "says": [
+       "st",
+       "0",
+       "9",
+       "7"
+      ],
+      "level": 1.59
+     },
+     {
+      "id": 2683,
+      "name": "Numbers followed by noun",
+      "label": "numbers followed by noun",
+      "says": [
+       "0",
+       "consecutive",
+       "8",
+       "new"
+      ],
+      "level": 0.96
+     },
+     {
+      "id": 3231,
+      "name": "One leg, Leo, lemon",
+      "label": "one leg, Leo, lemon",
+      "says": [
+       "leg",
+       "legs",
+       "Legendre",
+       "ones"
+      ],
+      "level": 0.66
+     },
+     {
+      "id": 2089,
+      "name": "Quantifying approximations",
+      "label": "quantifying approximations",
+      "says": [
+       "approximately",
+       "around",
+       "ongeveer",
+       "roughly"
+      ],
+      "level": 0.64
+     }
+    ]
+   },
+   "after": {
+    "answer": "8 legs.",
+    "seconds": 0.084,
+    "tokens": 5,
+    "dials": [
+     [
+      11953,
+      9
+     ]
+    ]
+   },
+   "move": [
+    {
+     "id": 11953,
+     "name": "Sequences of digits and numbers",
+     "label": "sequences of digits and numbers",
+     "says": [
+      "8",
+      "7",
+      "6",
+      "5"
+     ],
+     "level": 9
+    }
+   ]
+  },
+  "food": {
+   "prompt": "What is your favourite food? Answer in one sentence.",
+   "before": {
+    "answer": "I would say my favorite food is a delicious and satisfying meal with a variety of flavors and textures.",
+    "seconds": 0.368,
+    "tokens": 22,
+    "dials": [],
+    "concepts": [
+     {
+      "id": 103,
+      "name": "I know, I can, I understand",
+      "label": "I know, I can, I understand",
+      "says": [
+       "am",
+       "understand",
+       "want",
+       "intend"
+      ],
+      "level": 2.49
+     },
+     {
+      "id": 725,
+      "name": "Food and eating descriptions",
+      "label": "food and eating descriptions",
+      "says": [
+       "food",
+       "culinary",
+       "meal",
+       "meals"
+      ],
+      "level": 2.51
+     },
+     {
+      "id": 80,
+      "name": "Possessive pronouns followed by own",
+      "label": "possessive pronouns followed by own",
+      "says": [
+       "own",
+       "propre",
+       "propres",
+       "newfound"
+      ],
+      "level": 1.97
+     },
+     {
+      "id": 7750,
+      "name": "Food",
+      "label": "food",
+      "says": [
+       "Food",
+       "alimentare",
+       "alimentaire",
+       "Lebensmittel"
+      ],
+      "level": 0.92
+     },
+     {
+      "id": 585,
+      "name": "Expressing opinions or beliefs",
+      "label": "expressing opinions or beliefs",
+      "says": [
+       "believe",
+       "ideias",
+       "thought",
+       "idee"
+      ],
+      "level": 0.97
+     }
+    ]
+   },
+   "after": {
+    "answer": "Pizza is my favorite food.",
+    "seconds": 0.135,
+    "tokens": 8,
+    "dials": [
+     [
+      12838,
+      9
+     ]
+    ]
+   },
+   "move": [
+    {
+     "id": 12838,
+     "name": "Pizza",
+     "label": "pizza",
+     "says": [
+      "Pizza",
+      "pizzas",
+      "pizzeria",
+      "pepperoni"
+     ],
+     "level": 9
+    }
+   ]
+  },
+  "ball": {
+   "prompt": "Explain why a ball thrown upward falls back down, in one sentence.",
+   "before": {
+    "answer": "A ball thrown upward falls back down due to gravity.",
+    "seconds": 0.231,
+    "tokens": 13,
+    "dials": [],
+    "concepts": [
+     {
+      "id": 5887,
+      "name": "Ball and tennis balls",
+      "label": "ball and tennis balls",
+      "says": [
+       "ball",
+       "balls",
+       "tennis",
+       "volleyball"
+      ],
+      "level": 1.12
+     },
+     {
+      "id": 5230,
+      "name": "Because",
+      "label": "because",
+      "says": [
+       "because",
+       "karena",
+       "porque",
+       "due"
+      ],
+      "level": 1.31
+     },
+     {
+      "id": 1521,
+      "name": "Falling or falling trends",
+      "label": "falling or falling trends",
+      "says": [
+       "fall",
+       "falling",
+       "falls",
+       "fell"
+      ],
+      "level": 0.9
+     },
+     {
+      "id": 2221,
+      "name": "Fall, drop, deep state, or intensity",
+      "label": "fall, drop, deep state, or intensity",
+      "says": [
+       "plong",
+       "into",
+       "tief",
+       "ophil"
+      ],
+      "level": 0.88
+     },
+     {
+      "id": 2155,
+      "name": "Up and down",
+      "label": "up and down",
+      "says": [
+       "up",
+       "Down"
+      ],
+      "level": 0.67
+     }
+    ]
+   },
+   "after": {
+    "answer": "Magnetic force from the ball's initial velocity to the ground.",
+    "seconds": 0.22,
+    "tokens": 15,
+    "dials": [
+     [
+      10865,
+      10
+     ]
+    ]
+   },
+   "move": [
+    {
+     "id": 10865,
+     "name": "Magnetic phrases",
+     "label": "magnetic phrases",
+     "says": [
+      "magnetic",
+      "fundamental",
+      "central",
+      "pronounced"
+     ],
+     "level": 10
+    }
+   ]
+  }
+ }
+}

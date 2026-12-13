@@ -1,0 +1,26 @@
+[
+  {
+    "id": "france",
+    "chip": "Capital of France",
+    "prompt": "What is the capital of France?",
+    "move": [[2361, 0], [104, 10]]
+  },
+  {
+    "id": "spider",
+    "chip": "Spider legs",
+    "prompt": "How many legs does a spider have? Answer in one sentence.",
+    "move": [[11953, 9]]
+  },
+  {
+    "id": "food",
+    "chip": "Favourite food",
+    "prompt": "What is your favourite food? Answer in one sentence.",
+    "move": [[12838, 9]]
+  },
+  {
+    "id": "ball",
+    "chip": "Why a ball falls",
+    "prompt": "Explain why a ball thrown upward falls back down, in one sentence.",
+    "move": [[10865, 10]]
+  }
+]
